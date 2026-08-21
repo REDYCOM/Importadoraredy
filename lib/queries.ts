@@ -318,3 +318,15 @@ export async function getTodosLosSkus(): Promise<string[]> {
   if (error) throw error;
   return (data ?? []).map((r) => r.sku);
 }
+
+/** SKUs con su fecha de alta, para el sitemap. */
+export async function getSkusParaSitemap(): Promise<
+  { sku: string; creado_en: string }[]
+> {
+  const { data, error } = await supabase
+    .from("catalogo_productos")
+    .select("sku, creado_en")
+    .returns<{ sku: string; creado_en: string }[]>();
+  if (error) throw error;
+  return data ?? [];
+}
