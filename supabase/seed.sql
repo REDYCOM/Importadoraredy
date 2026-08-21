@@ -1,0 +1,2 @@
+-- Los datos reales se cargan en la migración 20260809140002_datos_reales.sql.
+-- (El seed via --include-seed quedó vacío a propósito.)

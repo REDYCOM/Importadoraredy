@@ -1,0 +1,159 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   ImportadoraREDY · sistema de diseño
+   Operate mode · fondo claro, color solo en acentos (encabezado/pie, precios,
+   disponibilidad, ofertas). Espíritu de circuito impreso en las bandas azules.
+   ========================================================================== */
+
+@theme {
+  /* Azules de marca */
+  --color-brand-950: #0b1b4d;
+  --color-brand-900: #12266b;
+  --color-brand-800: #1e3a8a;
+  --color-brand-700: #2a49a6;
+  --color-brand-600: #3b5bc0;
+
+  /* Cian de acento (botones, enlaces, foco) */
+  --color-cyan-300: #67e8f9;
+  --color-cyan-400: #22d3ee;
+  --color-cyan-500: #06b6d4;
+  --color-cyan-600: #0891b2;
+
+  /* Violeta (etiquetas) y rosa (ofertas/destacados) */
+  --color-violet-500: #8b2fc9;
+  --color-violet-600: #7423a8;
+  --color-pink-500: #d93b7a;
+  --color-pink-600: #c22d68;
+
+  /* Neutros: fondo claro, texto, líneas */
+  --color-surface: #f5f7fa;
+  --color-surface-2: #eef1f7;
+  --color-paper: #ffffff;
+  --color-ink: #1a1a2e;
+  --color-ink-soft: #3a4056;
+  --color-muted: #5b6478;
+  --color-line: #e3e7f0;
+  --color-line-strong: #cfd6e4;
+
+  /* Disponibilidad */
+  --color-stock-ok: #0f9d6b;
+  --color-stock-low: #d97706;
+  --color-stock-out: #9aa3b2;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;
+
+  --radius-card: 0.75rem;
+
+  --shadow-card: 0 1px 2px rgba(11, 27, 77, 0.06), 0 8px 20px -12px rgba(11, 27, 77, 0.18);
+  --shadow-pop: 0 12px 32px -12px rgba(11, 27, 77, 0.28), 0 2px 6px rgba(11, 27, 77, 0.08);
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+
+  body {
+    background-color: var(--color-surface);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Superficies del navegador tematizadas desde la paleta */
+  ::selection {
+    background-color: color-mix(in srgb, var(--color-cyan-400) 32%, white);
+    color: var(--color-brand-950);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-cyan-500);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-line-strong);
+    border: 3px solid var(--color-surface);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #b6c0d4;
+  }
+
+  /* Números tabulares para precios y cantidades */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  /* Banda de circuito impreso: degradado azul→violeta + trazas sutiles */
+  .circuit-band {
+    background-color: var(--color-brand-950);
+    background-image:
+      radial-gradient(circle at 18% 120%, color-mix(in srgb, var(--color-violet-600) 65%, transparent) 0%, transparent 55%),
+      radial-gradient(circle at 88% -20%, color-mix(in srgb, var(--color-brand-700) 70%, transparent) 0%, transparent 50%),
+      linear-gradient(120deg, var(--color-brand-950) 0%, #241a63 55%, var(--color-violet-600) 130%);
+  }
+  .circuit-traces {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%2322d3ee' stroke-width='1' stroke-opacity='0.14'%3E%3Cpath d='M0 30h40l12 12h68M0 78h28l16-16h76M60 0v22l14 14v84M96 0v40l-14 14'/%3E%3C/g%3E%3Cg fill='%2322d3ee' fill-opacity='0.20'%3E%3Ccircle cx='40' cy='30' r='2.4'/%3E%3Ccircle cx='44' cy='62' r='2.4'/%3E%3Ccircle cx='74' cy='36' r='2.4'/%3E%3Ccircle cx='60' cy='22' r='2.4'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 240px 240px;
+  }
+
+  /* Barra de progreso de la miniatura activa del hero */
+  @keyframes hero-progress {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+  .hero-progress {
+    transform-origin: left;
+    animation: hero-progress linear forwards;
+  }
+
+  /* Enlace subrayado con offset propio (no default del navegador) */
+  .link-cyan {
+    color: var(--color-cyan-600);
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1.5px;
+  }
+  .link-cyan:hover {
+    color: var(--color-cyan-500);
+    text-decoration-line: underline;
+  }
+}
+
+/* Impresión: solo el recibo del POS (oculta el resto de la app). */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #recibo-imprimible,
+  #recibo-imprimible * {
+    visibility: visible;
+  }
+  #recibo-imprimible {
+    position: absolute;
+    left: 0;
+    top: 0;
+  }
+}
