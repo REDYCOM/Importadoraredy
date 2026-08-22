@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import type { CategoriaConHijos, ProductoCard } from "@/lib/types";
 import { bs } from "@/lib/format";
 import { clsx } from "@/lib/clsx";
+import ProductImage from "./ProductImage";
 
 interface Props {
   arbol: CategoriaConHijos[];
@@ -62,7 +63,7 @@ export default function SearchBar({ arbol, defaultQuery = "", defaultCat = "", c
       try {
         const { data } = await supabase.rpc("buscar_catalogo", {
           termino: t,
-          limite: 6,
+          limite: 8,
           desplazamiento: 0,
         });
         setSug((data ?? []) as ProductoCard[]);
@@ -152,8 +153,14 @@ export default function SearchBar({ arbol, defaultQuery = "", defaultCat = "", c
           id="buscador"
           type="search"
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          // Reabrir en cualquier interacción: tras usar el buscador una vez el
+          // campo conserva el foco, así que onFocus solo no vuelve a dispararse.
+          onChange={(e) => {
+            setQ(e.target.value);
+            setAbierto(true);
+          }}
           onFocus={() => setAbierto(true)}
+          onClick={() => setAbierto(true)}
           placeholder="Busca por número de parte…"
           autoComplete="off"
           className="min-w-0 flex-1 bg-white px-4 py-3 text-[15px] text-ink placeholder:text-muted/80 outline-none [&::-webkit-search-cancel-button]:appearance-none"
@@ -198,8 +205,13 @@ export default function SearchBar({ arbol, defaultQuery = "", defaultCat = "", c
                           onClick={() => irProducto(p.sku)}
                           className="flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-surface-2"
                         >
-                          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-surface-2 text-line-strong">
-                            <Search className="h-4 w-4" />
+                          <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-md bg-white ring-1 ring-line">
+                            <ProductImage
+                              src={p.imagen_url}
+                              alt={p.nombre}
+                              sizes="44px"
+                              className="h-full w-full"
+                            />
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-sm font-medium text-ink">
@@ -207,8 +219,13 @@ export default function SearchBar({ arbol, defaultQuery = "", defaultCat = "", c
                             </span>
                             <span className="font-mono text-xs text-cyan-600">{p.sku}</span>
                           </span>
-                          <span className="tabular shrink-0 text-sm font-semibold text-ink">
-                            {bs(p.precio_venta)}
+                          <span className="shrink-0 text-right">
+                            <span className="tabular block text-sm font-semibold text-ink">
+                              {bs(p.precio_venta)}
+                            </span>
+                            {!p.disponible && (
+                              <span className="text-[11px] text-muted">Sin stock</span>
+                            )}
                           </span>
                         </button>
                       </li>

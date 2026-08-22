@@ -2,9 +2,16 @@
 
 import Link from "next/link";
 import { useMemo, useRef, useState, useTransition } from "react";
-import { Loader2, Search, Trash2 } from "lucide-react";
+import { ClipboardList, Loader2, Search, Trash2, TriangleAlert } from "lucide-react";
 import { bs } from "@/lib/format";
-import { buscarProductosKit, guardarKit, type ProductoKit, type ResultadoKit } from "./actions";
+import {
+  buscarProductosKit,
+  guardarKit,
+  resolverMaterialesBloque,
+  type LineaBloque,
+  type ProductoKit,
+  type ResultadoKit,
+} from "./actions";
 
 function n(v: string): number {
   const x = Number((v ?? "").replace(",", "."));
@@ -59,6 +66,40 @@ export default function KitForm({ valores, modo }: { valores: ValoresKit; modo: 
     setFilas((prev) => prev.map((f, idx) => (idx === i ? { ...f, [campo]: v } : f)));
   }
   function quitar(i: number) { setFilas((prev) => prev.filter((_, idx) => idx !== i)); }
+
+  // Carga en bloque: se pega la lista completa del kit en vez de buscar uno por uno.
+  const [bloque, setBloque] = useState("");
+  const [reporte, setReporte] = useState<LineaBloque[] | null>(null);
+
+  function procesarBloque() {
+    start(async () => {
+      const lineas = await resolverMaterialesBloque(bloque);
+      // Lo que ya figuraba en la tabla se marca como repetido, no se duplica.
+      const yaEsta = new Set(filas.map((f) => f.producto_id));
+      const revisadas = lineas.map((l) =>
+        l.ok && yaEsta.has(l.producto_id!)
+          ? { ...l, ok: false, error: `${l.sku} ya estaba en el kit.` }
+          : l,
+      );
+      setFilas((prev) => [
+        ...prev,
+        ...revisadas
+          .filter((l) => l.ok)
+          .map((l) => ({
+            producto_id: l.producto_id!,
+            sku: l.sku!,
+            nombre: l.nombre!,
+            cantidad: String(l.cantidad),
+            precio: String(l.precio),
+          })),
+      ]);
+      setReporte(revisadas);
+      setBloque("");
+    });
+  }
+
+  const agregadas = reporte?.filter((l) => l.ok).length ?? 0;
+  const fallidas = reporte?.filter((l) => !l.ok) ?? [];
 
   const totalItems = useMemo(() => filas.reduce((s, f) => s + n(f.precio) * n(f.cantidad), 0), [filas]);
 
@@ -117,6 +158,61 @@ export default function KitForm({ valores, modo }: { valores: ValoresKit; modo: 
             </div>
           )}
         </div>
+
+        <details className="mb-4 rounded-lg border border-line bg-surface-2/40">
+          <summary className="flex cursor-pointer items-center gap-2 px-4 py-3 text-sm font-medium text-ink">
+            <ClipboardList className="h-4 w-4 text-muted" />
+            Agregar la lista completa de una vez
+          </summary>
+          <div className="border-t border-line px-4 py-4">
+            <p className="mb-3 text-xs text-muted">
+              Un material por línea. Solo el <strong>código</strong> (o el nombre exacto) es obligatorio;
+              puedes agregar cantidad y precio separados por coma. Si pegas desde Excel funciona igual.
+              Sin precio se usa el <strong>precio escolar</strong> del producto.
+            </p>
+            <textarea
+              value={bloque}
+              onChange={(e) => setBloque(e.target.value)}
+              rows={7}
+              placeholder={"IT0001\nIT0006, 2\nIT0009, 3, 24.50"}
+              className="w-full rounded-lg border border-line bg-white px-3 py-2.5 font-mono text-sm outline-none focus-visible:border-cyan-500"
+            />
+            <button
+              type="button"
+              onClick={procesarBloque}
+              disabled={pending || !bloque.trim()}
+              className="mt-3 inline-flex items-center gap-2 rounded-lg bg-brand-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
+            >
+              {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ClipboardList className="h-4 w-4" />}
+              Agregar materiales
+            </button>
+
+            {reporte && (
+              <div className="mt-4 space-y-2 text-sm">
+                {agregadas > 0 && (
+                  <p className="text-stock-ok">{agregadas} material(es) agregado(s) al kit.</p>
+                )}
+                {fallidas.length > 0 && (
+                  <div className="rounded-lg bg-pink-50 p-3 ring-1 ring-pink-200">
+                    <p className="mb-1.5 flex items-center gap-1.5 font-medium text-pink-700">
+                      <TriangleAlert className="h-4 w-4" /> {fallidas.length} línea(s) sin agregar
+                    </p>
+                    <ul className="space-y-1 text-xs text-pink-700">
+                      {fallidas.map((l) => (
+                        <li key={l.linea}>
+                          <span className="font-mono">Línea {l.linea}</span> · {l.error}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {agregadas === 0 && fallidas.length === 0 && (
+                  <p className="text-muted">No se leyó ninguna línea.</p>
+                )}
+              </div>
+            )}
+          </div>
+        </details>
 
         {filas.length === 0 ? (
           <p className="rounded-lg bg-surface-2/50 px-4 py-6 text-center text-sm text-muted">Busca y agrega materiales al kit.</p>
