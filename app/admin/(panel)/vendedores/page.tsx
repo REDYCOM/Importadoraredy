@@ -1,20 +1,22 @@
-import { listarVendedores } from "./actions";
-import VendedoresPanel from "./VendedoresPanel";
+import { listarPersonal } from "./actions";
+import { listarColegios } from "@/lib/kits";
+import PersonalPanel from "./PersonalPanel";
 
-export const metadata = { title: "Vendedores" };
+export const metadata = { title: "Personal" };
 
-export default async function VendedoresPage() {
-  const vendedores = await listarVendedores();
+export default async function PersonalPage() {
+  const [personal, colegios] = await Promise.all([listarPersonal(), listarColegios()]);
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight text-ink">Vendedores</h1>
+      <h1 className="text-2xl font-semibold tracking-tight text-ink">Personal</h1>
       <p className="mt-1 max-w-2xl text-sm text-muted">
-        Crea cuentas para tu personal de ventas. Cada vendedor ingresa con su correo y usa el POS para
-        vender; no tiene acceso a la administración. Puedes desactivarlo cuando quieras.
+        Cuentas para tu equipo. Los <strong>vendedores</strong> usan el POS con caja y arqueo; los{" "}
+        <strong>profesores</strong> cobran y entregan kits escolares en los colegios que les asignes.
+        Ninguno de los dos ve el panel de administración.
       </p>
       <div className="mt-6">
-        <VendedoresPanel inicial={vendedores} />
+        <PersonalPanel inicial={personal} colegios={colegios.map((c) => ({ id: c.id, nombre: c.nombre }))} />
       </div>
     </div>
   );

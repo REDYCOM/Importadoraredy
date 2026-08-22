@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { INICIO_POR_ROL, type Rol } from "@/lib/roles";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2, Lock, Mail } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -24,11 +25,12 @@ export default function LoginForm() {
       setCargando(false);
       return;
     }
-    // Destino según el rol: vendedor → POS, admin → panel.
+    // Destino según el rol: admin → panel, vendedor → POS, profesor → kits.
     let destino = "/admin";
     if (data.user) {
       const { data: perfil } = await supabase.from("perfiles").select("rol").eq("id", data.user.id).maybeSingle();
-      if (perfil?.rol === "vendedor") destino = "/pos";
+      const rol = perfil?.rol as Rol | undefined;
+      if (rol) destino = INICIO_POR_ROL[rol] ?? destino;
     }
     router.push(params.get("redirect") || destino);
     router.refresh();

@@ -1,10 +1,13 @@
 import { redirect } from "next/navigation";
 import { createClient } from "./supabase/server";
+import { INICIO_POR_ROL, type Rol } from "./roles";
+
+export type { Rol };
 
 export interface Perfil {
   id: string;
   nombre: string | null;
-  rol: "admin" | "vendedor";
+  rol: Rol;
   activo: boolean;
 }
 
@@ -33,8 +36,7 @@ export async function requireAdmin(): Promise<{ email: string; perfil: Perfil }>
   const sesion = await getSesion();
   if (!sesion) redirect("/admin/login");
   if (!sesion.perfil || !sesion.perfil.activo) redirect("/admin/sin-acceso");
-  if (sesion.perfil.rol === "vendedor") redirect("/pos");
-  if (sesion.perfil.rol !== "admin") redirect("/admin/sin-acceso");
+  if (sesion.perfil.rol !== "admin") redirect(INICIO_POR_ROL[sesion.perfil.rol] ?? "/admin/sin-acceso");
   return { email: sesion.email, perfil: sesion.perfil };
 }
 
@@ -46,7 +48,18 @@ export async function requireVendedor(): Promise<{ email: string; perfil: Perfil
   const sesion = await getSesion();
   if (!sesion) redirect("/admin/login?redirect=/pos");
   if (!sesion.perfil || !sesion.perfil.activo) redirect("/admin/sin-acceso");
-  if (sesion.perfil.rol === "admin") redirect("/admin");
-  if (sesion.perfil.rol !== "vendedor") redirect("/admin/sin-acceso");
+  if (sesion.perfil.rol !== "vendedor") redirect(INICIO_POR_ROL[sesion.perfil.rol] ?? "/admin/sin-acceso");
+  return { email: sesion.email, perfil: sesion.perfil };
+}
+
+/**
+ * Exige rol profesor activo. El profesor cobra y entrega kits escolares en los
+ * colegios que tenga asignados; no entra al panel ni al POS.
+ */
+export async function requireProfesor(): Promise<{ email: string; perfil: Perfil }> {
+  const sesion = await getSesion();
+  if (!sesion) redirect("/admin/login?redirect=/profesor");
+  if (!sesion.perfil || !sesion.perfil.activo) redirect("/admin/sin-acceso");
+  if (sesion.perfil.rol !== "profesor") redirect(INICIO_POR_ROL[sesion.perfil.rol] ?? "/admin/sin-acceso");
   return { email: sesion.email, perfil: sesion.perfil };
 }
