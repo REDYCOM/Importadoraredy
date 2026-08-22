@@ -2,12 +2,17 @@
 
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Loader2, Trash2, UserPlus } from "lucide-react";
+import { Check, Eye, EyeOff, Loader2, Trash2, UserPlus } from "lucide-react";
 import { alternarVendedor, crearVendedor, eliminarVendedor, type Vendedor } from "./actions";
 
 export default function VendedoresPanel({ inicial }: { inicial: Vendedor[] }) {
   const router = useRouter();
   const [estado, action, pending] = useActionState(crearVendedor, null);
+  // Las cuentas de baja se guardan para siempre (el historial las nombra), así
+  // que la lista muestra por defecto solo a quienes trabajan hoy.
+  const [verInactivos, setVerInactivos] = useState(false);
+  const activos = inicial.filter((v) => v.activo);
+  const inactivos = inicial.filter((v) => !v.activo);
 
   // Refresca la lista cuando se crea un vendedor.
   useEffect(() => {
@@ -48,17 +53,56 @@ export default function VendedoresPanel({ inicial }: { inicial: Vendedor[] }) {
 
       {/* Lista */}
       <div className="rounded-card bg-paper p-5 ring-1 ring-line">
-        <h2 className="mb-4 text-sm font-semibold text-ink">Vendedores ({inicial.length})</h2>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold text-ink">
+            Vendedores ({activos.length}
+            {inactivos.length > 0 && <span className="font-normal text-muted"> · {inactivos.length} de baja</span>})
+          </h2>
+          {inactivos.length > 0 && (
+            <button
+              onClick={() => setVerInactivos((v) => !v)}
+              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted ring-1 ring-line hover:bg-surface-2"
+            >
+              {verInactivos ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+              {verInactivos ? "Ocultar de baja" : "Mostrar de baja"}
+            </button>
+          )}
+        </div>
+
         {inicial.length === 0 ? (
           <p className="rounded-lg bg-surface-2/50 px-4 py-6 text-center text-sm text-muted">
             Aún no hay vendedores. Crea el primero a la izquierda.
           </p>
         ) : (
-          <div className="divide-y divide-line/60">
-            {inicial.map((v) => (
-              <FilaVendedor key={v.id} v={v} />
-            ))}
-          </div>
+          <>
+            {activos.length === 0 ? (
+              <p className="rounded-lg bg-surface-2/50 px-4 py-6 text-center text-sm text-muted">
+                Ningún vendedor en activo. Reactiva uno o crea una cuenta nueva.
+              </p>
+            ) : (
+              <div className="divide-y divide-line/60">
+                {activos.map((v) => (
+                  <FilaVendedor key={v.id} v={v} />
+                ))}
+              </div>
+            )}
+
+            {verInactivos && inactivos.length > 0 && (
+              <div className="mt-4 border-t border-line pt-3">
+                <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted">
+                  Dados de baja
+                </p>
+                <p className="mb-2 text-xs text-muted">
+                  No pueden ingresar al POS. Su nombre se conserva en ventas, movimientos y reportes.
+                </p>
+                <div className="divide-y divide-line/60 opacity-70">
+                  {inactivos.map((v) => (
+                    <FilaVendedor key={v.id} v={v} />
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>

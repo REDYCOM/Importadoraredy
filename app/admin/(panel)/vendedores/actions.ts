@@ -63,8 +63,15 @@ export async function listarVendedores(): Promise<Vendedor[]> {
     .eq("rol", "vendedor")
     .order("creado_en", { ascending: false });
 
-  const { data: users } = await admin.auth.admin.listUsers();
-  const emailPorId = new Map((users?.users ?? []).map((u) => [u.id, u.email ?? ""]));
+  // listUsers pagina de a 50 por defecto: sin recorrer las páginas, los
+  // vendedores más antiguos se quedarían sin correo a medida que se acumulan.
+  const emailPorId = new Map<string, string>();
+  for (let pagina = 1; pagina <= 20; pagina++) {
+    const { data, error } = await admin.auth.admin.listUsers({ page: pagina, perPage: 200 });
+    const lote = data?.users ?? [];
+    for (const u of lote) emailPorId.set(u.id, u.email ?? "");
+    if (error || lote.length < 200) break;
+  }
 
   return (perfiles ?? []).map((p) => ({
     id: p.id as string,
@@ -91,6 +98,20 @@ export async function eliminarVendedor(id: string): Promise<{ ok: boolean; error
   const { count } = await admin.from("ventas").select("id", { count: "exact", head: true }).eq("usuario_id", id);
   if ((count ?? 0) > 0) {
     return { ok: false, error: "Este vendedor tiene ventas registradas. Para conservar el historial, solo puedes desactivarlo." };
+  }
+
+  // El historial de inventario es inmutable (trigger en la base), así que la
+  // cuenta no se puede borrar mientras haya movimientos suyos: Auth falla con
+  // un "Database error deleting user" que no explica nada. Mejor avisar aquí.
+  const { count: movs } = await admin
+    .from("movimientos_inventario")
+    .select("id", { count: "exact", head: true })
+    .eq("usuario_id", id);
+  if ((movs ?? 0) > 0) {
+    return {
+      ok: false,
+      error: `Este vendedor tiene ${movs} movimiento(s) de inventario a su nombre. El historial de inventario no se puede borrar, así que la cuenta solo puede desactivarse.`,
+    };
   }
 
   // Limpia cajas vacías (sin ventas) del vendedor antes de borrar la cuenta.
