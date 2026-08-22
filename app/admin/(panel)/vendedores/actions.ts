@@ -81,6 +81,27 @@ export async function listarVendedores(): Promise<Vendedor[]> {
   }));
 }
 
+/**
+ * Asigna una contraseña nueva a un vendedor que olvidó la suya. Lo hace el
+ * admin: los vendedores suelen no tener un correo real donde recibir un enlace.
+ */
+export async function cambiarPasswordVendedor(
+  id: string,
+  password: string,
+): Promise<{ ok: boolean; error?: string }> {
+  await requireAdmin();
+  if (password.length < 6) return { ok: false, error: "La contraseña debe tener al menos 6 caracteres." };
+
+  const admin = createAdminClient();
+  // Guarda: esta pantalla solo administra vendedores, nunca otras cuentas admin.
+  const { data: perfil } = await admin.from("perfiles").select("rol").eq("id", id).maybeSingle();
+  if (perfil?.rol !== "vendedor") return { ok: false, error: "Esa cuenta no es de un vendedor." };
+
+  const { error } = await admin.auth.admin.updateUserById(id, { password });
+  if (error) return { ok: false, error: error.message };
+  return { ok: true };
+}
+
 export async function alternarVendedor(id: string, activo: boolean): Promise<{ ok: boolean; error?: string }> {
   await requireAdmin();
   const admin = createAdminClient();

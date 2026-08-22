@@ -2,8 +2,14 @@
 
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Eye, EyeOff, Loader2, Trash2, UserPlus } from "lucide-react";
-import { alternarVendedor, crearVendedor, eliminarVendedor, type Vendedor } from "./actions";
+import { Check, Eye, EyeOff, KeyRound, Loader2, Trash2, UserPlus } from "lucide-react";
+import {
+  alternarVendedor,
+  cambiarPasswordVendedor,
+  crearVendedor,
+  eliminarVendedor,
+  type Vendedor,
+} from "./actions";
 
 export default function VendedoresPanel({ inicial }: { inicial: Vendedor[] }) {
   const router = useRouter();
@@ -116,6 +122,23 @@ function FilaVendedor({ v }: { v: Vendedor }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
+  const [cambiando, setCambiando] = useState(false);
+  const [clave, setClave] = useState("");
+  const [claveOk, setClaveOk] = useState(false);
+
+  function guardarClave() {
+    setError(null);
+    setClaveOk(false);
+    start(async () => {
+      const r = await cambiarPasswordVendedor(v.id, clave);
+      if (r.ok) {
+        setClaveOk(true);
+        setClave("");
+        setCambiando(false);
+      } else setError(r.error ?? "No se pudo cambiar la contraseña.");
+    });
+  }
+
   function toggle() {
     const nuevo = !activo;
     setActivo(nuevo); // optimista
@@ -157,6 +180,15 @@ function FilaVendedor({ v }: { v: Vendedor }) {
             {activo ? "Activo" : "Inactivo"}
           </button>
           <button
+            onClick={() => { setCambiando((c) => !c); setError(null); setClaveOk(false); }}
+            disabled={pending}
+            aria-label="Cambiar contraseña"
+            title="Cambiar contraseña"
+            className="rounded-lg p-1.5 text-muted ring-1 ring-line hover:bg-surface-2 hover:text-ink disabled:opacity-50"
+          >
+            <KeyRound className="h-4 w-4" />
+          </button>
+          <button
             onClick={() => setConfirmar(true)}
             disabled={pending}
             aria-label="Eliminar"
@@ -166,6 +198,43 @@ function FilaVendedor({ v }: { v: Vendedor }) {
           </button>
         </div>
       </div>
+
+      {cambiando && (
+        <div className="mt-2 rounded-lg bg-surface-2/60 px-3 py-2.5 ring-1 ring-line">
+          <p className="mb-2 text-xs text-muted">
+            Escribe la contraseña nueva de {v.nombre || v.email} y dísela en persona. No hace falta la anterior.
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              value={clave}
+              onChange={(e) => setClave(e.target.value)}
+              placeholder="Mínimo 6 caracteres"
+              autoComplete="off"
+              className="min-w-0 flex-1 rounded-lg border border-line bg-white px-3 py-1.5 text-sm outline-none focus-visible:border-cyan-500"
+            />
+            <button
+              onClick={guardarClave}
+              disabled={pending || clave.length < 6}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-brand-800 px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
+            >
+              {pending && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Guardar
+            </button>
+            <button
+              onClick={() => { setCambiando(false); setClave(""); }}
+              disabled={pending}
+              className="rounded-lg px-2 py-1.5 text-sm font-medium text-muted ring-1 ring-line hover:bg-white"
+            >
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
+      {claveOk && (
+        <p className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-stock-ok">
+          <Check className="h-4 w-4" /> Contraseña actualizada. Ya puede entrar con la nueva.
+        </p>
+      )}
 
       {confirmar && (
         <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-pink-500/5 px-3 py-2 text-sm ring-1 ring-pink-500/20">
