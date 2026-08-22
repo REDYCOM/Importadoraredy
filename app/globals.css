@@ -156,4 +156,18 @@
     left: 0;
     top: 0;
   }
+  /* Hoja de armado de kits: misma técnica que el recibo, en hoja normal. */
+  #hoja-armado,
+  #hoja-armado * {
+    visibility: visible;
+  }
+  #hoja-armado {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+  }
+  .no-print {
+    display: none !important;
+  }
 }

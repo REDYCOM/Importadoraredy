@@ -200,14 +200,13 @@ export async function quitarAbonoProfesor(estudianteId: string, pagoId: string) 
   return eliminarAbono(pagoId);
 }
 
-export async function estadoProfesor(
-  estudianteId: string,
-  ekId: string,
-  campo: "armado" | "entregado",
-  valor: boolean,
-) {
+/**
+ * El profesor solo marca la ENTREGA. El armado es trabajo de bodega y lo
+ * registra el administrador desde su panel.
+ */
+export async function entregaProfesor(estudianteId: string, ekId: string, valor: boolean) {
   await exigirEstudianteVisible(estudianteId);
-  return marcarEstado(ekId, campo, valor);
+  return marcarEstado(ekId, "entregado", valor);
 }
 
 export async function observacionProfesor(estudianteId: string, ekId: string, obs: string) {

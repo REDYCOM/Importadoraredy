@@ -7,7 +7,7 @@ import { EstadoBadge } from "./Resumen";
 import {
   abonoProfesor,
   cobroDe,
-  estadoProfesor,
+  entregaProfesor,
   iniciarCobro,
   listaCurso,
   materialProfesor,
@@ -230,17 +230,20 @@ function FichaCobro({
             </p>
           </div>
           {cobro.registrado && (
-            <div className="flex gap-2">
-              <Marcador
-                activo={cobro.armado}
-                label="Kit armado"
-                onClick={() => onAccion(() => estadoProfesor(estudianteId, cobro.ekId, "armado", !cobro.armado))}
-                disabled={pending}
-              />
+            <div className="flex items-center gap-2">
+              <span
+                title="Lo marca el administrador cuando arma el kit en bodega"
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium ring-1 ${
+                  cobro.armado ? "bg-stock-ok/10 text-stock-ok ring-stock-ok/30" : "bg-surface-2 text-muted ring-line"
+                }`}
+              >
+                {cobro.armado ? <Check className="h-3.5 w-3.5" /> : null}
+                {cobro.armado ? "Kit armado" : "Sin armar"}
+              </span>
               <Marcador
                 activo={cobro.entregado}
                 label="Kit entregado"
-                onClick={() => onAccion(() => estadoProfesor(estudianteId, cobro.ekId, "entregado", !cobro.entregado))}
+                onClick={() => onAccion(() => entregaProfesor(estudianteId, cobro.ekId, !cobro.entregado))}
                 disabled={pending}
               />
             </div>
