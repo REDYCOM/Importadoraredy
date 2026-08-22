@@ -7,6 +7,7 @@ import type {
   CobroProfesor,
   FilaEstado,
   FiltrosResumen,
+  ProductoSuelto,
   Resumen,
 } from "./tipos";
 import { POR_PAGINA } from "./tipos";
@@ -212,4 +213,47 @@ export async function estadoProfesor(
 export async function observacionProfesor(estudianteId: string, ekId: string, obs: string) {
   await exigirEstudianteVisible(estudianteId);
   return guardarObservacion(ekId, obs);
+}
+
+/* ── Venta suelta del inventario ───────────────────────────────────────────
+   Aparte del kit: si el padre compra un material extra, paga PRECIO PÚBLICO.
+   El precio escolar es un beneficio del kit y no se aplica aquí.            */
+
+export async function buscarProductoSuelto(termino: string): Promise<ProductoSuelto[]> {
+  await requireProfesor();
+  const t = termino.trim();
+  if (t.length < 1) return [];
+  const supabase = await createClient();
+  const esc = t.replace(/[%,]/g, "");
+  const { data } = await supabase
+    .from("pos_productos")
+    .select("id,sku,nombre,stock,precio_venta,imagen_url")
+    .or(`sku.ilike.%${esc}%,nombre.ilike.%${esc}%`)
+    .order("sku", { ascending: true })
+    .limit(12);
+  return (data ?? []) as ProductoSuelto[];
+}
+
+export async function venderSuelto(
+  lineas: { producto_id: string; cantidad: number; precio_unitario: number }[],
+  metodo: string,
+): Promise<{ ok: boolean; error?: string }> {
+  await requireProfesor();
+  if (lineas.length === 0) return { ok: false, error: "Agrega al menos un producto." };
+
+  const supabase = await createClient();
+  // tipo_cliente 'publico' → canal 'menor' → precio normal al público.
+  const { error } = await supabase.rpc("registrar_venta", {
+    p_tipo_cliente: "publico",
+    p_metodo: metodo,
+    p_descuento: 0,
+    p_items: lineas,
+  });
+  if (error) {
+    if (error.message.includes("STOCK_INSUFICIENTE")) {
+      return { ok: false, error: "No hay stock suficiente para esa cantidad." };
+    }
+    return { ok: false, error: error.message };
+  }
+  return { ok: true };
 }

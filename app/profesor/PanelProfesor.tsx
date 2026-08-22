@@ -1,14 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { ClipboardList, GraduationCap, Wallet } from "lucide-react";
+import { ClipboardList, GraduationCap, Package, Wallet } from "lucide-react";
 import Resumen from "./Resumen";
 import Cobrar from "./Cobrar";
+import VentaSuelta from "./VentaSuelta";
 import type { ColegioAsignado, FilaEstado } from "./tipos";
 
 export default function PanelProfesor({ colegios }: { colegios: ColegioAsignado[] }) {
   const [colegioId, setColegioId] = useState(colegios[0]?.id ?? "");
-  const [vista, setVista] = useState<"resumen" | "cobrar">("resumen");
+  const [vista, setVista] = useState<"resumen" | "cobrar" | "suelto">("resumen");
   const [destino, setDestino] = useState<{ cursoId: string; estudianteId: string } | null>(null);
 
   const colegio = colegios.find((c) => c.id === colegioId) ?? colegios[0];
@@ -42,11 +43,14 @@ export default function PanelProfesor({ colegios }: { colegios: ColegioAsignado[
         <div className="flex gap-1 rounded-lg bg-surface-2 p-1">
           <Pestana activo={vista === "cobrar"} onClick={() => setVista("cobrar")} icono={<Wallet className="h-4 w-4" />} label="Cobrar" />
           <Pestana activo={vista === "resumen"} onClick={() => setVista("resumen")} icono={<ClipboardList className="h-4 w-4" />} label="Resumen" />
+          <Pestana activo={vista === "suelto"} onClick={() => setVista("suelto")} icono={<Package className="h-4 w-4" />} label="Material extra" />
         </div>
       </div>
 
       {vista === "resumen" ? (
         <Resumen colegio={colegio} onAbrir={abrir} />
+      ) : vista === "suelto" ? (
+        <VentaSuelta />
       ) : (
         <Cobrar
           key={`${colegio.id}-${destino?.estudianteId ?? ""}`}

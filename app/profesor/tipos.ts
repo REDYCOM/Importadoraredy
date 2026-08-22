@@ -52,3 +52,16 @@ export interface CobroProfesor extends Cobro {
   /** false = el estudiante aún no tiene cobro abierto; lo de abajo es la vista previa del kit. */
   registrado: boolean;
 }
+
+export interface ProductoSuelto {
+  id: string;
+  sku: string;
+  nombre: string;
+  stock: number;
+  precio_venta: number;
+  imagen_url: string | null;
+}
+
+export interface LineaSuelta extends ProductoSuelto {
+  cantidad: number;
+}
