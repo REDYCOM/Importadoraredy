@@ -9,18 +9,32 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export async function generarBackup(): Promise<{ ok: boolean; error?: string; data?: unknown }> {
   await requireAdmin();
   const admin = createAdminClient();
-  const tablas = [
-    "categorias", "productos", "producto_imagenes", "precios_volumen", "producto_stock",
-    "movimientos_inventario", "clientes", "ventas", "venta_items", "pagos",
-    "cajas", "caja_movimientos", "importaciones", "importacion_items", "configuracion", "perfiles",
-  ];
+  // La lista la da la base (tablas_respaldo): así una tabla nueva entra sola al
+  // respaldo. La lista de reserva es por si la función no estuviera aplicada.
+  const { data: nombres } = await admin.rpc("tablas_respaldo");
+  const tablas: string[] =
+    Array.isArray(nombres) && nombres.length > 0
+      ? (nombres as string[])
+      : [
+          "categorias", "productos", "producto_imagenes", "precios_volumen", "producto_stock",
+          "movimientos_inventario", "clientes", "ventas", "venta_items", "pagos",
+          "cajas", "caja_movimientos", "importaciones", "importacion_items", "configuracion", "perfiles",
+        ];
   const out: Record<string, unknown> = {};
   for (const t of tablas) {
     const { data, error } = await admin.from(t).select("*");
     if (error) return { ok: false, error: `Error al leer ${t}: ${error.message}` };
     out[t] = data ?? [];
   }
-  return { ok: true, data: { generado: new Date().toISOString(), proyecto: "ImportadoraREDY", tablas: out } };
+  return {
+    ok: true,
+    data: {
+      generado: new Date().toISOString(),
+      proyecto: "ImportadoraREDY",
+      nota: "Las fotos NO están aquí: son archivos del almacenamiento. Descárgalas con scripts/respaldo-imagenes.mjs.",
+      tablas: out,
+    },
+  };
 }
 
 export interface EstadoConfig {
