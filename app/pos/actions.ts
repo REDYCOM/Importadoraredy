@@ -17,6 +17,7 @@ export interface ProductoPos {
   encapsulado: string | null;
   datasheet_url: string | null;
   imagen_url: string | null;
+  ubicacion: string | null;
 }
 
 export interface ItemVenta {
@@ -40,7 +41,7 @@ export async function buscarProductosPos(termino: string): Promise<ProductoPos[]
   const esc = t.replace(/[%,]/g, "");
   const { data } = await supabase
     .from("pos_productos")
-    .select("id,sku,nombre,stock,precio_venta,precio_mayor,precio_escolar,descripcion,especificaciones,encapsulado,datasheet_url,imagen_url")
+    .select("id,sku,nombre,stock,precio_venta,precio_mayor,precio_escolar,descripcion,especificaciones,encapsulado,datasheet_url,imagen_url,ubicacion")
     .or(`sku.ilike.%${esc}%,nombre.ilike.%${esc}%`)
     .order("sku", { ascending: true })
     .limit(12);

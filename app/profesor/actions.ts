@@ -226,7 +226,7 @@ export async function buscarProductoSuelto(termino: string): Promise<ProductoSue
   const esc = t.replace(/[%,]/g, "");
   const { data } = await supabase
     .from("pos_productos")
-    .select("id,sku,nombre,stock,precio_venta,imagen_url")
+    .select("id,sku,nombre,stock,precio_venta,imagen_url,ubicacion")
     .or(`sku.ilike.%${esc}%,nombre.ilike.%${esc}%`)
     .order("sku", { ascending: true })
     .limit(12);

@@ -13,6 +13,7 @@ export interface ProductoAdminFila {
   activo: boolean;
   visible_en_web: boolean;
   destacado: boolean;
+  ubicacion: string | null;
   categorias: { nombre: string } | null;
 }
 
@@ -38,7 +39,7 @@ export async function listarProductosAdmin(opts: { q?: string; pagina?: number }
   let query = supabase
     .from("productos")
     .select(
-      "id,sku,nombre,categoria_id,precio_costo,precio_venta,stock_minimo,activo,visible_en_web,destacado,categorias(nombre)",
+      "id,sku,nombre,categoria_id,precio_costo,precio_venta,stock_minimo,activo,visible_en_web,destacado,ubicacion,categorias(nombre)",
       { count: "exact" },
     )
     .order("creado_en", { ascending: false })
@@ -47,7 +48,8 @@ export async function listarProductosAdmin(opts: { q?: string; pagina?: number }
   const t = opts.q?.trim();
   if (t) {
     const esc = t.replace(/[%,]/g, "");
-    query = query.or(`sku.ilike.%${esc}%,nombre.ilike.%${esc}%`);
+    // También por ubicación: sirve para revisar un estante completo.
+    query = query.or(`sku.ilike.%${esc}%,nombre.ilike.%${esc}%,ubicacion.ilike.%${esc}%`);
   }
 
   const { data, count, error } = await query;
@@ -555,6 +557,7 @@ export interface InventarioFila {
   activo: boolean;
   stock: number;
   bajo_minimo: boolean;
+  ubicacion: string | null;
 }
 
 export interface Movimiento {
@@ -583,7 +586,7 @@ export async function listarInventario(opts: {
 
   let query = supabase
     .from("inventario_admin")
-    .select("id,sku,nombre,stock_minimo,activo,stock,bajo_minimo", { count: "exact" });
+    .select("id,sku,nombre,stock_minimo,activo,stock,bajo_minimo,ubicacion", { count: "exact" });
 
   // Orden
   if (opts.orden === "stock_desc") query = query.order("stock", { ascending: false });
@@ -602,7 +605,8 @@ export async function listarInventario(opts: {
   const t = opts.q?.trim();
   if (t) {
     const esc = t.replace(/[%,]/g, "");
-    query = query.or(`sku.ilike.%${esc}%,nombre.ilike.%${esc}%`);
+    // También por ubicación: sirve para revisar un estante completo.
+    query = query.or(`sku.ilike.%${esc}%,nombre.ilike.%${esc}%,ubicacion.ilike.%${esc}%`);
   }
 
   query = query.range(desde, desde + PROD_POR_PAGINA - 1);

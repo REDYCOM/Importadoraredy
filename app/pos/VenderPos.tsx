@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState, useTransition } from "react";
-import { Banknote, Check, FileText, Info, Loader2, Minus, Plus, Printer, QrCode, Search, ShoppingCart, Trash2, X } from "lucide-react";
+import { Banknote, Check, FileText, Info, Loader2, MapPin, Minus, Plus, Printer, QrCode, Search, ShoppingCart, Trash2, X } from "lucide-react";
 import { bs } from "@/lib/format";
 import { precioPorTipo, TIPOS_CLIENTE, type TipoClienteVenta } from "@/lib/ventas";
 import { buscarProductosPos, registrarVentaPos, type ProductoPos } from "./actions";
@@ -147,7 +147,14 @@ export default function VenderPos({
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="text-lg font-semibold leading-snug text-ink">{ficha.nombre}</h3>
-                <span className="font-mono text-xs text-cyan-600">{ficha.sku}</span>
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-xs text-cyan-600">{ficha.sku}</span>
+                  {ficha.ubicacion && (
+                    <span className="inline-flex items-center gap-0.5 rounded bg-amber-500/10 px-1.5 py-0.5 text-xs font-semibold text-amber-700">
+                      <MapPin className="h-3 w-3" /> {ficha.ubicacion}
+                    </span>
+                  )}
+                </span>
               </div>
               <button onClick={() => setFicha(null)} aria-label="Cerrar" className="rounded-lg p-1 text-muted hover:bg-surface-2 hover:text-ink">
                 <X className="h-5 w-5" />
@@ -285,7 +292,14 @@ export default function VenderPos({
                   </div>
                   <div className="flex flex-1 flex-col p-2.5">
                     <span className="line-clamp-2 text-sm font-medium leading-snug text-ink">{p.nombre}</span>
-                    <span className="mt-0.5 font-mono text-xs text-cyan-600">{p.sku}</span>
+                    <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                      <span className="font-mono text-xs text-cyan-600">{p.sku}</span>
+                      {p.ubicacion && (
+                        <span className="inline-flex items-center gap-0.5 rounded bg-amber-500/10 px-1.5 py-0.5 text-xs font-semibold text-amber-700">
+                          <MapPin className="h-3 w-3" /> {p.ubicacion}
+                        </span>
+                      )}
+                    </span>
                     <div className="mt-1.5 flex items-end justify-between">
                       <span className="tabular text-base font-bold text-ink">{bs(precioPorTipo(tipo, p))}</span>
                       <span className={`text-xs ${sinStock ? "text-pink-600" : "text-muted"}`}>{sinStock ? "sin stock" : `stock ${p.stock}`}</span>

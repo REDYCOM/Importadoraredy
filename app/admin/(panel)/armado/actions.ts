@@ -21,6 +21,7 @@ export interface MaterialAgregado {
   nombre: string;
   cantidad: number;
   kits: number;
+  ubicacion: string | null;
 }
 
 export interface DatosArmado {
@@ -71,19 +72,29 @@ export async function paraArmar(f: FiltrosArmado): Promise<DatosArmado> {
   const ids = filas.map((f2) => f2.estudiante_kit_id);
   const { data: items } = await supabase
     .from("estudiante_kit_items")
-    .select("estudiante_kit_id,nombre,cantidad,incluido")
+    .select("estudiante_kit_id,nombre,cantidad,incluido,productos(ubicacion)")
     .in("estudiante_kit_id", ids)
     .eq("incluido", true);
 
   const porKit = new Map<string, { nombre: string; cantidad: number }[]>();
   const agregado = new Map<string, MaterialAgregado>();
-  for (const it of (items ?? []) as { estudiante_kit_id: string; nombre: string; cantidad: number }[]) {
+  for (const it of (items ?? []) as unknown as {
+    estudiante_kit_id: string;
+    nombre: string;
+    cantidad: number;
+    productos: { ubicacion: string | null } | null;
+  }[]) {
     const cantidad = Number(it.cantidad);
     const lista = porKit.get(it.estudiante_kit_id) ?? [];
     lista.push({ nombre: it.nombre, cantidad });
     porKit.set(it.estudiante_kit_id, lista);
 
-    const a = agregado.get(it.nombre) ?? { nombre: it.nombre, cantidad: 0, kits: 0 };
+    const a = agregado.get(it.nombre) ?? {
+      nombre: it.nombre,
+      cantidad: 0,
+      kits: 0,
+      ubicacion: it.productos?.ubicacion ?? null,
+    };
     a.cantidad += cantidad;
     a.kits += 1;
     agregado.set(it.nombre, a);

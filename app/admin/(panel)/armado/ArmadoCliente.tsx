@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { Check, ClipboardList, Loader2, Package, Printer } from "lucide-react";
+import { Check, ClipboardList, Loader2, MapPin, Package, Printer } from "lucide-react";
 import { bs } from "@/lib/format";
 import { marcarArmados, paraArmar, type DatosArmado } from "./actions";
 
@@ -105,7 +105,14 @@ export default function ArmadoCliente({ colegios }: Props) {
           <ul className="grid gap-1.5 sm:grid-cols-2">
             {datos!.preparar.map((m) => (
               <li key={m.nombre} className="flex items-center justify-between gap-3 rounded-lg bg-surface-2/40 px-3 py-2">
-                <span className="min-w-0 flex-1 truncate text-sm text-ink">{m.nombre}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm text-ink">{m.nombre}</span>
+                  {m.ubicacion && (
+                    <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-amber-700">
+                      <MapPin className="h-3 w-3" /> {m.ubicacion}
+                    </span>
+                  )}
+                </span>
                 <span className="tabular shrink-0 text-sm font-semibold text-ink">{m.cantidad}</span>
               </li>
             ))}

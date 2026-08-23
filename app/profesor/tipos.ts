@@ -60,6 +60,7 @@ export interface ProductoSuelto {
   stock: number;
   precio_venta: number;
   imagen_url: string | null;
+  ubicacion: string | null;
 }
 
 export interface LineaSuelta extends ProductoSuelto {

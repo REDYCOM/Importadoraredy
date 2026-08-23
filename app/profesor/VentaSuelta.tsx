@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { Banknote, Check, Loader2, Minus, Plus, QrCode, Search, Trash2 } from "lucide-react";
+import { Banknote, Check, Loader2, MapPin, Minus, Plus, QrCode, Search, Trash2 } from "lucide-react";
 import { bs } from "@/lib/format";
 import ProductImage from "@/components/ProductImage";
 import { buscarProductoSuelto, venderSuelto } from "./actions";
@@ -109,7 +109,14 @@ export default function VentaSuelta() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm text-ink">{p.nombre}</span>
-                    <span className="font-mono text-xs text-cyan-600">{p.sku}</span>
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-mono text-xs text-cyan-600">{p.sku}</span>
+                      {p.ubicacion && (
+                        <span className="inline-flex items-center gap-0.5 rounded bg-amber-500/10 px-1.5 py-0.5 text-xs font-semibold text-amber-700">
+                          <MapPin className="h-3 w-3" /> {p.ubicacion}
+                        </span>
+                      )}
+                    </span>
                   </span>
                   <span className="shrink-0 text-right">
                     <span className="tabular block text-sm font-semibold text-ink">{bs(p.precio_venta)}</span>
