@@ -10,16 +10,19 @@ export async function generarBackup(): Promise<{ ok: boolean; error?: string; da
   await requireAdmin();
   const admin = createAdminClient();
   // La lista la da la base (tablas_respaldo): así una tabla nueva entra sola al
-  // respaldo. La lista de reserva es por si la función no estuviera aplicada.
-  const { data: nombres } = await admin.rpc("tablas_respaldo");
-  const tablas: string[] =
-    Array.isArray(nombres) && nombres.length > 0
-      ? (nombres as string[])
-      : [
-          "categorias", "productos", "producto_imagenes", "precios_volumen", "producto_stock",
-          "movimientos_inventario", "clientes", "ventas", "venta_items", "pagos",
-          "cajas", "caja_movimientos", "importaciones", "importacion_items", "configuracion", "perfiles",
-        ];
+  // respaldo. Se pregunta con la SESIÓN del admin, no con la clave de servicio:
+  // la función comprueba es_admin() y la clave de servicio no tiene usuario, así
+  // que por ahí siempre devolvería vacío. La lectura sí va por service_role.
+  const sesion = await createClient();
+  const { data: nombres } = await sesion.rpc("tablas_respaldo");
+  const dinamica = Array.isArray(nombres) && nombres.length > 0;
+  const tablas: string[] = dinamica
+    ? (nombres as string[])
+    : [
+        "categorias", "productos", "producto_imagenes", "precios_volumen", "producto_stock",
+        "movimientos_inventario", "clientes", "ventas", "venta_items", "pagos",
+        "cajas", "caja_movimientos", "importaciones", "importacion_items", "configuracion", "perfiles",
+      ];
   const out: Record<string, unknown> = {};
   for (const t of tablas) {
     const { data, error } = await admin.from(t).select("*");
@@ -32,6 +35,11 @@ export async function generarBackup(): Promise<{ ok: boolean; error?: string; da
       generado: new Date().toISOString(),
       proyecto: "ImportadoraREDY",
       nota: "Las fotos NO están aquí: son archivos del almacenamiento. Descárgalas con scripts/respaldo-imagenes.mjs.",
+      // Si la lista no vino de la base, el respaldo puede estar incompleto y hay
+      // que decirlo: quedarse callado fue justo lo que fallo antes.
+      advertencia: dinamica
+        ? undefined
+        : "No se pudo leer la lista de tablas desde la base; se uso una lista fija que puede estar incompleta.",
       tablas: out,
     },
   };
