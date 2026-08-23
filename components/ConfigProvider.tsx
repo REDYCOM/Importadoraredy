@@ -2,20 +2,9 @@
 
 import { createContext, useContext } from "react";
 import type { Configuracion } from "@/lib/types";
+import { CONFIG_VACIA } from "@/lib/queries";
 
-const VACIA: Configuracion = {
-  whatsapp: "",
-  facebook_url: "",
-  tiktok_url: "",
-  direccion: "",
-  horario: "",
-  tipo_cambio: 0,
-  tarifa_flete_gramo_usd: 0,
-  comision_pct: 0,
-  impuestos_pct: 0,
-  qr_pago_url: null,
-  recibo_ancho_mm: 80,
-};
+const VACIA: Configuracion = CONFIG_VACIA;
 
 const Ctx = createContext<Configuracion>(VACIA);
 

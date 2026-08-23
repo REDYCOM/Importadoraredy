@@ -1,6 +1,7 @@
 import { createClient } from "./supabase/server";
 import type { Especificaciones } from "./types";
 import type { ReporteFila } from "./reporte";
+import type { LetraMargen } from "./margenes";
 
 export interface ProductoAdminFila {
   id: string;
@@ -14,6 +15,7 @@ export interface ProductoAdminFila {
   visible_en_web: boolean;
   destacado: boolean;
   ubicacion: string | null;
+  margen: LetraMargen;
   categorias: { nombre: string } | null;
 }
 
@@ -39,7 +41,7 @@ export async function listarProductosAdmin(opts: { q?: string; pagina?: number; 
   let query = supabase
     .from("productos")
     .select(
-      "id,sku,nombre,categoria_id,precio_costo,precio_venta,stock_minimo,activo,visible_en_web,destacado,ubicacion,categorias(nombre)",
+      "id,sku,nombre,categoria_id,precio_costo,precio_venta,stock_minimo,activo,visible_en_web,destacado,ubicacion,margen,categorias(nombre)",
       { count: "exact" },
     )
     .order("creado_en", { ascending: false })
@@ -76,7 +78,7 @@ export async function getProductoAdmin(id: string): Promise<ProductoAdmin | null
   const { data, error } = await supabase
     .from("productos")
     .select(
-      "id,sku,nombre,descripcion,categoria_id,precio_costo,precio_venta,precio_mayor,precio_escolar,stock_minimo,peso_gramos,activo,visible_en_web,destacado,especificaciones,datasheet_url,unidad_de_venta,ubicacion,encapsulado,categorias(nombre)",
+      "id,sku,nombre,descripcion,categoria_id,precio_costo,precio_venta,precio_mayor,precio_escolar,stock_minimo,peso_gramos,activo,visible_en_web,destacado,especificaciones,datasheet_url,unidad_de_venta,ubicacion,margen,encapsulado,categorias(nombre)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -567,6 +569,7 @@ export interface InventarioFila {
   stock: number;
   bajo_minimo: boolean;
   ubicacion: string | null;
+  margen: LetraMargen;
 }
 
 export interface Movimiento {
@@ -595,7 +598,7 @@ export async function listarInventario(opts: {
 
   let query = supabase
     .from("inventario_admin")
-    .select("id,sku,nombre,stock_minimo,activo,stock,bajo_minimo,ubicacion", { count: "exact" });
+    .select("id,sku,nombre,stock_minimo,activo,stock,bajo_minimo,ubicacion,margen", { count: "exact" });
 
   // Orden
   if (opts.orden === "stock_desc") query = query.order("stock", { ascending: false });

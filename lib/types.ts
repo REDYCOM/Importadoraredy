@@ -104,6 +104,13 @@ export interface Configuracion {
   qr_pago_url: string | null;
   /** Ancho del recibo térmico en mm (0 = desactivado, 80 o 58). */
   recibo_ancho_mm: number;
+  /** Márgenes por rotación (fracción: 0.40 = 40%). Ver lib/margenes. */
+  margen_a_unidad: number;
+  margen_a_mayor: number;
+  margen_b_unidad: number;
+  margen_b_mayor: number;
+  margen_c_unidad: number;
+  margen_c_mayor: number;
 }
 
 export type Orden = "relevancia" | "precio_asc" | "precio_desc" | "nuevo";

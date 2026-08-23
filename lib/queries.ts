@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import { MARGENES_POR_DEFECTO } from "./margenes";
 import type {
   Categoria,
   CategoriaConHijos,
@@ -27,6 +28,7 @@ export const CONFIG_VACIA: Configuracion = {
   impuestos_pct: 0,
   qr_pago_url: null,
   recibo_ancho_mm: 80,
+  ...MARGENES_POR_DEFECTO,
 };
 
 export interface BannerPublico {

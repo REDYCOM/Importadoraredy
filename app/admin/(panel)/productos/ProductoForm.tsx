@@ -19,6 +19,7 @@ export interface ValoresForm {
   stock_minimo: string;
   peso_gramos: string;
   ubicacion: string;
+  margen: string;
   encapsulado: string;
   datasheet_url: string;
   unidad_de_venta: string;
@@ -137,6 +138,22 @@ export default function ProductoForm({
             ayuda="Para calcular el flete aéreo en las importaciones."
           />
           <Campo label="Ubicación" name="ubicacion" defaultValue={valores.ubicacion} placeholder="CAJA 1" />
+        </div>
+        <div>
+          <Etiqueta>Rotación (margen de ganancia)</Etiqueta>
+          <select
+            name="margen"
+            defaultValue={valores.margen || "B"}
+            className="w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none focus-visible:border-cyan-500"
+          >
+            <option value="A">A — rota mucho, margen bajo</option>
+            <option value="B">B — rotación media</option>
+            <option value="C">C — rota poco, margen alto</option>
+          </select>
+          <p className="mt-1 text-xs text-muted">
+            Define los márgenes con los que Importación y la Calculadora sugieren sus precios. Los
+            porcentajes de cada letra se editan en Configuración.
+          </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Campo label="Encapsulado" name="encapsulado" defaultValue={valores.encapsulado} placeholder="DIP-8" />

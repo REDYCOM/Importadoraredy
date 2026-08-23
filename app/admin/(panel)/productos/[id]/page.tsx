@@ -36,6 +36,7 @@ export default async function EditarProductoPage({
     stock_minimo: String(producto.stock_minimo),
     peso_gramos: producto.peso_gramos != null ? String(producto.peso_gramos) : "",
     ubicacion: producto.ubicacion ?? "",
+    margen: producto.margen ?? "B",
     encapsulado: producto.encapsulado ?? "",
     datasheet_url: producto.datasheet_url ?? "",
     unidad_de_venta: producto.unidad_de_venta,

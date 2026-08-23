@@ -93,6 +93,51 @@ export default function ConfigForm({ inicial }: { inicial: Configuracion }) {
         </div>
       </div>
 
+      <div className="rounded-card bg-paper p-5 ring-1 ring-line">
+        <h2 className="text-sm font-semibold text-ink">Margen de ganancia por rotación</h2>
+        <p className="mb-1 text-xs text-muted">
+          Cada producto lleva una letra según lo rápido que se vende. Lo que rota mucho vive con
+          menos margen; lo que se queda meses en el estante necesita más porque te tiene el capital
+          parado.
+        </p>
+        <p className="mb-4 text-xs text-muted">
+          Es margen <strong>sobre el precio de venta</strong>: 40% significa que de cada Bs 100
+          vendidos, Bs 40 son ganancia (el precio sale de <code>costo ÷ (1 − margen)</code>).
+        </p>
+        <div className="space-y-4">
+          {([
+            ["a", "A", "Rota mucho — resistencias, LEDs, lo que vendes por cientos"],
+            ["b", "B", "Rotación media — la mayoría del catálogo"],
+            ["c", "C", "Rota poco — lo caro o especializado que espera su comprador"],
+          ] as const).map(([k, letra, detalle]) => (
+            <div key={k} className="rounded-lg bg-surface-2/40 p-3">
+              <div className="mb-2 flex items-baseline gap-2">
+                <span className="rounded-md bg-brand-800 px-2 py-0.5 text-sm font-bold text-white">{letra}</span>
+                <span className="text-xs text-muted">{detalle}</span>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Campo
+                  id={`margen_${k}_unidad`}
+                  label="Por unidad (%)"
+                  defaultValue={String(Math.round((inicial[`margen_${k}_unidad`] ?? 0) * 1000) / 10)}
+                  type="number"
+                  step="0.1"
+                  inputMode="decimal"
+                />
+                <Campo
+                  id={`margen_${k}_mayor`}
+                  label="Por mayor (%)"
+                  defaultValue={String(Math.round((inicial[`margen_${k}_mayor`] ?? 0) * 1000) / 10)}
+                  type="number"
+                  step="0.1"
+                  inputMode="decimal"
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
       <div className="border-t border-line pt-5">
         <p className="mb-1 text-sm font-semibold text-ink">Recibo del POS</p>
         <p className="mb-3 text-xs text-muted">Si tienes impresora térmica, elige el ancho del papel. Desactivado oculta el botón de imprimir.</p>

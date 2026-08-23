@@ -54,6 +54,7 @@ export default async function InventarioPage({
               <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-muted">
                 <th className="px-4 py-3 font-semibold">Producto</th>
                 <th className="px-4 py-3 font-semibold">Ubicación</th>
+                <th className="px-4 py-3 text-center font-semibold">Rot.</th>
                 <th className="px-4 py-3 text-right font-semibold">Stock</th>
                 <th className="px-4 py-3 text-right font-semibold">Mínimo</th>
                 <th className="px-4 py-3 font-semibold">Estado</th>
@@ -75,6 +76,20 @@ export default async function InventarioPage({
                     ) : (
                       <span className="text-sm text-muted">—</span>
                     )}
+                  </td>
+                  <td className="px-4 py-3 text-center">
+                    <span
+                      title="Rotación: A rota mucho (margen bajo), C rota poco (margen alto)"
+                      className={`inline-block rounded-md px-1.5 py-0.5 text-xs font-bold ${
+                        p.margen === "A"
+                          ? "bg-stock-ok/10 text-stock-ok"
+                          : p.margen === "C"
+                            ? "bg-amber-500/10 text-amber-700"
+                            : "bg-surface-2 text-muted"
+                      }`}
+                    >
+                      {p.margen ?? "B"}
+                    </span>
                   </td>
                   <td className="tabular px-4 py-3 text-right font-semibold text-ink">{p.stock}</td>
                   <td className="tabular px-4 py-3 text-right text-muted">{p.stock_minimo}</td>

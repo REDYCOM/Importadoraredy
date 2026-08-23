@@ -39,6 +39,11 @@ function aBool(s: string): boolean {
   return /^(si|sí|s|1|true|x|verdadero)$/i.test(s.trim());
 }
 
+function letraMargen(v: string | undefined): "A" | "B" | "C" {
+  const l = (v ?? "").trim().toUpperCase();
+  return l === "A" || l === "C" ? l : "B";
+}
+
 export async function procesarCSV(
   texto: string,
   confirmar: boolean,
@@ -144,6 +149,7 @@ async function crear(
     peso_gramos: esNumero(f.peso_gramos ?? "") ? aNum(f.peso_gramos) : null,
     stock_minimo: esNumero(f.stock_minimo ?? "") ? aNum(f.stock_minimo) : 0,
     ubicacion: (f.ubicacion ?? "").trim() || null,
+    margen: letraMargen(f.margen),
     especificaciones: textoAEspecificaciones(f.especificaciones ?? ""),
     visible_en_web: f.visible_en_web ? aBool(f.visible_en_web) : true,
     destacado: f.destacado ? aBool(f.destacado) : false,
@@ -222,6 +228,7 @@ async function actualizar(
     if (esNumero(f.peso_gramos ?? "")) campos.peso_gramos = aNum(f.peso_gramos);
     if (esNumero(f.stock_minimo ?? "")) campos.stock_minimo = aNum(f.stock_minimo);
     if ((f.ubicacion ?? "").trim()) campos.ubicacion = f.ubicacion.trim();
+    if ((f.margen ?? "").trim()) campos.margen = letraMargen(f.margen);
     if ((f.visible_en_web ?? "").trim()) campos.visible_en_web = aBool(f.visible_en_web);
     if ((f.destacado ?? "").trim()) campos.destacado = aBool(f.destacado);
     if ((f.especificaciones ?? "").trim()) campos.especificaciones = textoAEspecificaciones(f.especificaciones);

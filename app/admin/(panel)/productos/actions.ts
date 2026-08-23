@@ -40,6 +40,7 @@ function camposComunes(fd: FormData) {
     stock_minimo: num(fd, "stock_minimo"),
     peso_gramos: numOrNull(fd, "peso_gramos"),
     ubicacion: texto(fd, "ubicacion") || null,
+    margen: (["A", "B", "C"].includes(texto(fd, "margen")) ? texto(fd, "margen") : "B") as "A" | "B" | "C",
     encapsulado: texto(fd, "encapsulado") || null,
     datasheet_url: texto(fd, "datasheet_url") || null,
     unidad_de_venta: texto(fd, "unidad_de_venta") || "unidad",

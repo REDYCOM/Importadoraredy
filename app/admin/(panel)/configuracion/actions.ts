@@ -68,6 +68,14 @@ export async function guardarConfiguracion(
     comision_pct: Number(campo("comision_pct").replace(",", ".")) || 0,
     impuestos_pct: Number(campo("impuestos_pct").replace(",", ".")) || 0,
     recibo_ancho_mm: [0, 58, 80].includes(Number(campo("recibo_ancho_mm"))) ? Number(campo("recibo_ancho_mm")) : 80,
+    // Los márgenes se escriben en % y se guardan como fracción (40 -> 0.40).
+    ...Object.fromEntries(
+      ["a_unidad", "a_mayor", "b_unidad", "b_mayor", "c_unidad", "c_mayor"].map((k) => {
+        const pct = Number(campo("margen_" + k).replace(",", "."));
+        const frac = Number.isFinite(pct) ? Math.min(Math.max(pct, 0), 95) / 100 : 0;
+        return ["margen_" + k, frac];
+      }),
+    ),
     actualizado_en: new Date().toISOString(),
   };
 

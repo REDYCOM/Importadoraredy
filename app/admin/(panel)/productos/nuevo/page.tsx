@@ -18,6 +18,7 @@ const VACIO: ValoresForm = {
   stock_minimo: "0",
   peso_gramos: "",
   ubicacion: "",
+  margen: "B",
   encapsulado: "",
   datasheet_url: "",
   unidad_de_venta: "unidad",
