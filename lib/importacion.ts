@@ -1,3 +1,5 @@
+import { preciosDe, type LetraMargen, type TablaMargenes } from "./margenes";
+
 export type ModoFlete = "avion" | "barco";
 
 export interface LineaImport {
@@ -13,6 +15,8 @@ export interface LineaImport {
   categoriaId?: string | null;
   /** Dónde se guarda en bodega (solo al CREAR uno nuevo; no afecta el cálculo). */
   ubicacion?: string;
+  /** Letra de rotación: define los márgenes con los que se SUGIEREN los precios. */
+  margen?: LetraMargen;
 }
 
 export interface DatosImport {
@@ -31,9 +35,8 @@ export interface DatosImport {
   comisionPct: number;
   /** Impuestos (IVA/ICE/arancel), % sobre (precio + flete). */
   impuestosPct: number;
-  recargoMenor: number;
-  recargoMayor: number;
-  recargoEscolar: number;
+  /** Tabla de márgenes vigente, para sugerir precios (no los aplica). */
+  margenes: TablaMargenes;
   /** Proveedor del envío (para el historial; no afecta el cálculo). */
   proveedor?: string;
   /** Notas del envío (para el historial; no afecta el cálculo). */
@@ -56,9 +59,10 @@ export interface LineaCalculada extends LineaImport {
   landedUsd: number;
   /** Costo unitario landed en Bs (= landedUsd × tipo de cambio). */
   costoUnitario: number;
+  /** Precio SUGERIDO al público según la letra del producto. Informativo. */
   precioMenor: number;
+  /** Precio SUGERIDO al por mayor. Informativo. */
   precioMayor: number;
-  precioEscolar: number;
 }
 
 export interface CalculoImport {
@@ -120,9 +124,10 @@ export function calcularImportacion(d: DatosImport): CalculoImport {
       otrosUsd,
       landedUsd,
       costoUnitario,
-      precioMenor: costoUnitario * (1 + d.recargoMenor / 100),
-      precioMayor: costoUnitario * (1 + d.recargoMayor / 100),
-      precioEscolar: costoUnitario * (1 + d.recargoEscolar / 100),
+      // Sugerencia según la rotación del producto. Importación NO fija precios:
+      // recibir mercadería y decidir a cuánto se vende son cosas distintas.
+      precioMenor: preciosDe(costoUnitario, l.margen ?? "B", d.margenes).unidad,
+      precioMayor: preciosDe(costoUnitario, l.margen ?? "B", d.margenes).mayor,
     };
   });
 

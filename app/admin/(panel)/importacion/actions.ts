@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import type { LetraMargen } from "@/lib/margenes";
 import { calcularImportacion, type DatosImport } from "@/lib/importacion";
 
 export interface ResultadoImport {
@@ -17,6 +18,7 @@ export interface ProductoBuscado {
   sku: string;
   nombre: string;
   peso_gramos: number | null;
+  margen: LetraMargen;
 }
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -30,7 +32,7 @@ export async function buscarProductosImport(termino: string): Promise<ProductoBu
   const esc = t.replace(/[%,]/g, "");
   const { data } = await supabase
     .from("productos")
-    .select("id,sku,nombre,peso_gramos")
+    .select("id,sku,nombre,peso_gramos,margen")
     .or(`sku.ilike.%${esc}%,nombre.ilike.%${esc}%`)
     .order("sku", { ascending: true })
     .limit(8);
@@ -112,12 +114,13 @@ export async function registrarImportacion(
 
       const { error: eUpd } = await supabase
         .from("productos")
+        // Solo el costo: los precios de venta NO se tocan al reponer. Una
+        // reposición borraría los precios ajustados al mercado a mano.
+        // Se revisan aparte, en la pantalla de Precios.
         .update({
           precio_costo: r2(nuevoCosto),
           costo_usd: r4(lc.costoUsd),
-          precio_venta: r2(lc.precioMenor),
-          precio_mayor: r2(lc.precioMayor),
-          precio_escolar: r2(lc.precioEscolar),
+          ...(lc.pesoGramos > 0 ? { peso_gramos: lc.pesoGramos } : {}),
         })
         .eq("id", existente.id);
       if (eUpd) return { ok: false, error: `Error al actualizar ${sku}: ${eUpd.message}` };
@@ -133,9 +136,11 @@ export async function registrarImportacion(
           ubicacion: (lc.ubicacion ?? "").trim() || null,
           precio_costo: r2(landed),
           costo_usd: r4(lc.costoUsd),
+          // Un producto nuevo sí necesita precio de arranque: se usa el
+          // sugerido por su letra de rotación, y se ajusta después si hace falta.
           precio_venta: r2(lc.precioMenor),
           precio_mayor: r2(lc.precioMayor),
-          precio_escolar: r2(lc.precioEscolar),
+          margen: lc.margen ?? "B",
           peso_gramos: lc.pesoGramos > 0 ? lc.pesoGramos : null,
           stock_minimo: 0,
           unidad_de_venta: "unidad",
@@ -170,7 +175,6 @@ export async function registrarImportacion(
       costo_bs: r2(landed),
       precio_menor: r2(lc.precioMenor),
       precio_mayor: r2(lc.precioMayor),
-      precio_escolar: r2(lc.precioEscolar),
       es_nuevo: !existente,
     });
   }

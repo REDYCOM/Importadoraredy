@@ -14,7 +14,7 @@ export default async function ImportacionPage() {
       <p className="mt-1 max-w-2xl text-sm text-muted">
         Carga un pedido completo: elige cómo llega (avión o barco), pon los datos del envío una sola
         vez, agrega los productos con su costo en USD y cantidad, y el sistema calcula el costo
-        landed, los precios y suma todo al stock.
+        landed y suma todo al stock. Los precios de venta no se tocan: se revisan en Precios.
       </p>
       {!config.tipo_cambio && (
         <p className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-stock-low/10 px-3 py-2 text-sm text-stock-low">
@@ -31,6 +31,7 @@ export default async function ImportacionPage() {
           tarifaInicial={config.tarifa_flete_gramo_usd}
           comisionInicial={config.comision_pct}
           impuestosInicial={config.impuestos_pct}
+          margenes={config}
         />
       </div>
     </div>

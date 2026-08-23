@@ -5,6 +5,7 @@ import { Check, Loader2, Plane, Plus, Search, Ship, Sparkles, Trash2 } from "luc
 import type { CategoriaConHijos } from "@/lib/types";
 import { bs } from "@/lib/format";
 import { calcularImportacion, type DatosImport, type ModoFlete } from "@/lib/importacion";
+import type { LetraMargen, TablaMargenes } from "@/lib/margenes";
 import {
   buscarProductosImport,
   registrarImportacion,
@@ -23,6 +24,8 @@ interface FilaUI {
   nombre: string;
   categoriaId: string;
   ubicacion: string;
+  /** Letra del producto (si existe) o la elegida para el nuevo. */
+  margen: LetraMargen;
   /** true = existe en catálogo (reposición); false = nuevo; null = sin resolver. */
   existente: boolean | null;
   cantidad: string;
@@ -35,6 +38,7 @@ const FILA_VACIA: FilaUI = {
   nombre: "",
   categoriaId: "",
   ubicacion: "",
+  margen: "B",
   existente: null,
   cantidad: "",
   costoUsd: "",
@@ -47,12 +51,14 @@ export default function ImportacionForm({
   tarifaInicial,
   comisionInicial,
   impuestosInicial,
+  margenes,
 }: {
   arbol: CategoriaConHijos[];
   tipoCambioInicial: number;
   tarifaInicial: number;
   comisionInicial: number;
   impuestosInicial: number;
+  margenes: TablaMargenes;
 }) {
   const [modo, setModo] = useState<ModoFlete>("avion");
   const [tc, setTc] = useState(tipoCambioInicial ? String(tipoCambioInicial) : "");
@@ -62,9 +68,6 @@ export default function ImportacionForm({
   const [otros, setOtros] = useState("0");
   const [comision, setComision] = useState(comisionInicial ? String(comisionInicial) : "");
   const [impuestos, setImpuestos] = useState(impuestosInicial ? String(impuestosInicial) : "");
-  const [rMenor, setRMenor] = useState("80");
-  const [rMayor, setRMayor] = useState("40");
-  const [rEscolar, setREscolar] = useState("25");
   const [proveedor, setProveedor] = useState("");
   const [notas, setNotas] = useState("");
   const [filas, setFilas] = useState<FilaUI[]>([{ ...FILA_VACIA }]);
@@ -90,9 +93,7 @@ export default function ImportacionForm({
       otros: n(otros),
       comisionPct: n(comision),
       impuestosPct: n(impuestos),
-      recargoMenor: n(rMenor),
-      recargoMayor: n(rMayor),
-      recargoEscolar: n(rEscolar),
+      margenes,
       proveedor,
       notas,
       lineas: filas.map((f) => ({
@@ -103,9 +104,10 @@ export default function ImportacionForm({
         nombre: f.nombre.trim(),
         categoriaId: f.categoriaId || null,
         ubicacion: f.ubicacion,
+        margen: f.margen,
       })),
     }),
-    [tc, modo, prorrateo, tarifa, fleteTotal, otros, comision, impuestos, rMenor, rMayor, rEscolar, proveedor, notas, filas],
+    [tc, modo, prorrateo, tarifa, fleteTotal, otros, comision, impuestos, margenes, proveedor, notas, filas],
   );
 
   const calc = useMemo(() => calcularImportacion(datos), [datos]);
@@ -147,6 +149,7 @@ export default function ImportacionForm({
       cantidad: "",
       costoUsd: "",
       pesoGramos: p.peso_gramos != null ? String(p.peso_gramos) : "",
+      margen: p.margen ?? "B",
     };
   }
 
@@ -178,6 +181,7 @@ export default function ImportacionForm({
             nombre: exacto.nombre,
             existente: true,
             pesoGramos: f.pesoGramos.trim() ? f.pesoGramos : exacto.peso_gramos != null ? String(exacto.peso_gramos) : "",
+            margen: exacto.margen ?? "B",
           };
         }
         return { ...f, existente: false };
@@ -250,12 +254,12 @@ export default function ImportacionForm({
             />
           </div>
         </div>
-        <p className="mt-3 mb-1 text-xs font-semibold uppercase tracking-wider text-muted">Recargo de venta (% sobre el costo)</p>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Num label="Menor / público" value={rMenor} onChange={setRMenor} step="1" />
-          <Num label="Por mayor" value={rMayor} onChange={setRMayor} step="1" />
-          <Num label="Escolar" value={rEscolar} onChange={setREscolar} step="1" />
-        </div>
+        <p className="mt-3 mb-1 text-xs font-semibold uppercase tracking-wider text-muted">Precios de venta</p>
+        <p className="rounded-lg bg-surface-2/60 px-3 py-2 text-xs text-muted">
+          Los precios de la tabla son <strong>sugerencias</strong> según la rotación (A/B/C) de cada
+          producto. Registrar el envío <strong>no cambia ningún precio de venta</strong>: actualiza el
+          costo real y suma el stock. Los precios se revisan aparte, en <strong>Precios</strong>.
+        </p>
       </div>
 
       {/* Productos del envío */}
@@ -318,9 +322,8 @@ export default function ImportacionForm({
                 {esAvion && <th className="px-2 py-2 font-semibold">Peso (g)</th>}
                 <th className="px-2 py-2 text-right font-semibold">Landed $</th>
                 <th className="px-2 py-2 text-right font-semibold">Costo unit.</th>
-                <th className="px-2 py-2 text-right font-semibold">Menor</th>
-                <th className="px-2 py-2 text-right font-semibold">Mayor</th>
-                <th className="px-2 py-2 text-right font-semibold">Escolar</th>
+                <th className="px-2 py-2 text-right font-semibold">Público sug.</th>
+                <th className="px-2 py-2 text-right font-semibold">Mayor sug.</th>
                 <th className="px-2 py-2"></th>
               </tr>
             </thead>
@@ -376,6 +379,15 @@ export default function ImportacionForm({
                             placeholder="Ubicación (ej. CAJA 4)"
                             className="w-56 rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs outline-none focus-visible:border-cyan-500"
                           />
+                          <select
+                            value={f.margen}
+                            onChange={(e) => setFila(i, "margen", e.target.value)}
+                            className="w-56 rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs text-ink-soft outline-none focus-visible:border-cyan-500"
+                          >
+                            <option value="A">Rotación A — margen bajo</option>
+                            <option value="B">Rotación B — media</option>
+                            <option value="C">Rotación C — margen alto</option>
+                          </select>
                           {nuevo && <span className="block text-xs font-medium text-amber-600">nuevo</span>}
                         </div>
                       )}
@@ -395,7 +407,6 @@ export default function ImportacionForm({
                     <td className="tabular px-2 py-2 text-right font-semibold text-ink">{bs(lc.costoUnitario)}</td>
                     <td className="tabular px-2 py-2 text-right text-brand-800">{bs(lc.precioMenor)}</td>
                     <td className="tabular px-2 py-2 text-right text-muted">{bs(lc.precioMayor)}</td>
-                    <td className="tabular px-2 py-2 text-right text-muted">{bs(lc.precioEscolar)}</td>
                     <td className="px-2 py-2 text-right">
                       <button onClick={() => quitar(i)} aria-label="Quitar" className="rounded-md p-1.5 text-muted hover:bg-surface-2 hover:text-pink-600">
                         <Trash2 className="h-4 w-4" />

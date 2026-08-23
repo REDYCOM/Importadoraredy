@@ -19,6 +19,7 @@ import {
   Users,
   HandCoins,
   PackageCheck,
+  Tags,
 } from "lucide-react";
 import { clsx } from "@/lib/clsx";
 
@@ -35,6 +36,7 @@ const LINKS = [
   { href: "/admin/calculadora", label: "Calculadora", icon: Calculator, exact: false },
   { href: "/admin/reportes", label: "Reportes", icon: BarChart3, exact: false },
   { href: "/admin/promociones", label: "Promociones", icon: Megaphone, exact: false },
+  { href: "/admin/precios", label: "Precios", icon: Tags, exact: false },
   { href: "/admin/armado", label: "Armado kits", icon: PackageCheck, exact: false },
   { href: "/admin/cobros", label: "Cobros", icon: HandCoins, exact: false },
   { href: "/admin/vendedores", label: "Personal", icon: Users, exact: false },
