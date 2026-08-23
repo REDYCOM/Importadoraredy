@@ -3,9 +3,29 @@ export interface CSVParseado {
   filas: Record<string, string>[];
 }
 
-/** Parser CSV que respeta comillas, comillas escapadas (""), comas y CRLF/LF. */
-export function parseCSV(text: string): CSVParseado {
+/**
+ * Detecta el separador mirando SOLO la linea de encabezados (fuera de comillas),
+ * porque los datos si pueden contener comas o punto y coma.
+ * Excel en espanol guarda los CSV con punto y coma, no con coma.
+ */
+export function detectarDelimitador(text: string): string {
+  const cabecera = text.replace(/^\ufeff/, "").split(/\r?\n/, 1)[0] ?? "";
+  let fuera = "";
+  let enComillas = false;
+  for (const c of cabecera) {
+    if (c === '"') enComillas = !enComillas;
+    else if (!enComillas) fuera += c;
+  }
+  const cuenta = (d: string) => fuera.split(d).length - 1;
+  const candidatos = [",", ";", "\t"];
+  const mejor = candidatos.reduce((a, b) => (cuenta(b) > cuenta(a) ? b : a), ",");
+  return cuenta(mejor) > 0 ? mejor : ",";
+}
+
+/** Parser CSV que respeta comillas, comillas escapadas (""), el separador y CRLF/LF. */
+export function parseCSV(text: string, delimitador?: string): CSVParseado {
   const limpio = text.replace(/^﻿/, ""); // quita BOM
+  const sep = delimitador ?? detectarDelimitador(text);
   const registros: string[][] = [];
   let campo = "";
   let fila: string[] = [];
@@ -26,7 +46,7 @@ export function parseCSV(text: string): CSVParseado {
       }
     } else {
       if (c === '"') enComillas = true;
-      else if (c === ",") {
+      else if (c === sep) {
         fila.push(campo);
         campo = "";
       } else if (c === "\r") {

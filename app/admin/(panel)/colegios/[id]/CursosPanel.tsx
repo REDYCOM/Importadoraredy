@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Loader2, Plus, Trash2, Users } from "lucide-react";
+import { ArrowRight, FileSpreadsheet, Loader2, Plus, Trash2, Users } from "lucide-react";
 import { crearCurso, eliminarCurso } from "../actions";
 import type { CursoResumen } from "@/lib/kits";
 
@@ -26,7 +26,15 @@ export default function CursosPanel({
   return (
     <div className="space-y-5">
       <div className="rounded-card bg-paper p-5 ring-1 ring-line">
-        <h2 className="mb-3 text-sm font-semibold text-ink">Nuevo curso</h2>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-ink">Nuevo curso</h2>
+          <Link
+            href={`/admin/colegios/${colegioId}/importar`}
+            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-ink-soft ring-1 ring-line hover:bg-surface-2"
+          >
+            <FileSpreadsheet className="h-4 w-4" /> Importar lista del colegio
+          </Link>
+        </div>
         <form action={action} className="grid gap-3 sm:grid-cols-[1fr_auto_1.4fr_auto]">
           <input type="hidden" name="colegio_id" value={colegioId} />
           <input name="nombre" required placeholder="Curso (ej. 1ro S.Azul)" className="rounded-lg border border-line bg-white px-3 py-2.5 text-sm outline-none focus-visible:border-cyan-500" />
