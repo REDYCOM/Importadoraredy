@@ -22,6 +22,7 @@ interface FilaUI {
   sku: string;
   nombre: string;
   categoriaId: string;
+  ubicacion: string;
   /** true = existe en catálogo (reposición); false = nuevo; null = sin resolver. */
   existente: boolean | null;
   cantidad: string;
@@ -33,6 +34,7 @@ const FILA_VACIA: FilaUI = {
   sku: "",
   nombre: "",
   categoriaId: "",
+  ubicacion: "",
   existente: null,
   cantidad: "",
   costoUsd: "",
@@ -100,6 +102,7 @@ export default function ImportacionForm({
         pesoGramos: n(f.pesoGramos),
         nombre: f.nombre.trim(),
         categoriaId: f.categoriaId || null,
+        ubicacion: f.ubicacion,
       })),
     }),
     [tc, modo, prorrateo, tarifa, fleteTotal, otros, comision, impuestos, rMenor, rMayor, rEscolar, proveedor, notas, filas],
@@ -139,6 +142,7 @@ export default function ImportacionForm({
       sku: p.sku,
       nombre: p.nombre,
       categoriaId: "",
+      ubicacion: "",
       existente: true,
       cantidad: "",
       costoUsd: "",
@@ -366,6 +370,12 @@ export default function ImportacionForm({
                               </optgroup>
                             ))}
                           </select>
+                          <input
+                            value={f.ubicacion}
+                            onChange={(e) => setFila(i, "ubicacion", e.target.value)}
+                            placeholder="Ubicación (ej. CAJA 4)"
+                            className="w-56 rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs outline-none focus-visible:border-cyan-500"
+                          />
                           {nuevo && <span className="block text-xs font-medium text-amber-600">nuevo</span>}
                         </div>
                       )}

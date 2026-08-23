@@ -11,6 +11,8 @@ export interface LineaImport {
   nombre?: string;
   /** Categoría para el producto nuevo (opcional; no afecta el cálculo). */
   categoriaId?: string | null;
+  /** Dónde se guarda en bodega (solo al CREAR uno nuevo; no afecta el cálculo). */
+  ubicacion?: string;
 }
 
 export interface DatosImport {

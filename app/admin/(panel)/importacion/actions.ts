@@ -130,6 +130,7 @@ export async function registrarImportacion(
           sku,
           nombre: (lc.nombre ?? "").trim(),
           categoria_id: lc.categoriaId || null,
+          ubicacion: (lc.ubicacion ?? "").trim() || null,
           precio_costo: r2(landed),
           costo_usd: r4(lc.costoUsd),
           precio_venta: r2(lc.precioMenor),
