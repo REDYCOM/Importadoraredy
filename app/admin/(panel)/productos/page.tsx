@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ImagePlus, Pencil, Plus, Search, Upload } from "lucide-react";
+import { Eye, EyeOff, ImagePlus, Pencil, Plus, Search, Upload } from "lucide-react";
 import { listarProductosAdmin } from "@/lib/admin";
 import { bs } from "@/lib/format";
 import Paginacion from "@/components/Paginacion";
@@ -10,19 +10,23 @@ export const metadata = { title: "Productos" };
 export default async function ProductosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; pagina?: string }>;
+  searchParams: Promise<{ q?: string; pagina?: string; inactivos?: string }>;
 }) {
   const sp = await searchParams;
   const q = sp.q?.trim() || "";
   const pagina = Math.max(1, Number(sp.pagina ?? "1") || 1);
-  const { items, total, porPagina } = await listarProductosAdmin({ q, pagina });
+  const verInactivos = sp.inactivos === "1";
+  const { items, total, inactivos, porPagina } = await listarProductosAdmin({ q, pagina, verInactivos });
 
   return (
     <div>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-ink">Productos</h1>
-          <p className="mt-0.5 text-sm text-muted">{total} en total</p>
+          <p className="mt-0.5 text-sm text-muted">
+            {total} {verInactivos ? "en total" : "en circulación"}
+            {!verInactivos && inactivos > 0 && <span> · {inactivos} dado(s) de baja</span>}
+          </p>
         </div>
         <div className="flex items-center gap-2">
           <Link
@@ -56,9 +60,19 @@ export default async function ProductosPage({
             className="w-full rounded-lg border border-line bg-white py-2 pl-9 pr-3 text-sm outline-none focus-visible:border-cyan-500"
           />
         </div>
+        {verInactivos && <input type="hidden" name="inactivos" value="1" />}
         <button className="rounded-lg bg-brand-800 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700">
           Buscar
         </button>
+        {(inactivos > 0 || verInactivos) && (
+          <Link
+            href={{ pathname: "/admin/productos", query: { ...(q ? { q } : {}), ...(verInactivos ? {} : { inactivos: "1" }) } }}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-muted ring-1 ring-line hover:bg-surface-2"
+          >
+            {verInactivos ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            {verInactivos ? "Ocultar de baja" : "Ver de baja"}
+          </Link>
+        )}
       </form>
 
       {items.length === 0 ? (

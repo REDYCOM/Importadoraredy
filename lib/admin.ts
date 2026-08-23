@@ -31,7 +31,7 @@ export interface ProductoAdmin extends ProductoAdminFila {
 
 export const PROD_POR_PAGINA = 20;
 
-export async function listarProductosAdmin(opts: { q?: string; pagina?: number }) {
+export async function listarProductosAdmin(opts: { q?: string; pagina?: number; verInactivos?: boolean }) {
   const supabase = await createClient();
   const pagina = Math.max(1, opts.pagina ?? 1);
   const desde = (pagina - 1) * PROD_POR_PAGINA;
@@ -45,6 +45,10 @@ export async function listarProductosAdmin(opts: { q?: string; pagina?: number }
     .order("creado_en", { ascending: false })
     .range(desde, desde + PROD_POR_PAGINA - 1);
 
+  // Por defecto solo los que están en circulación: los dados de baja se
+  // conservan por su historial, pero no tienen por qué estorbar en la lista.
+  if (!opts.verInactivos) query = query.eq("activo", true);
+
   const t = opts.q?.trim();
   if (t) {
     const esc = t.replace(/[%,]/g, "");
@@ -53,10 +57,15 @@ export async function listarProductosAdmin(opts: { q?: string; pagina?: number }
   }
 
   const { data, count, error } = await query;
+  const { count: inactivos } = await supabase
+    .from("productos")
+    .select("id", { count: "exact", head: true })
+    .eq("activo", false);
   if (error) throw error;
   return {
     items: (data ?? []) as unknown as ProductoAdminFila[],
     total: count ?? 0,
+    inactivos: inactivos ?? 0,
     pagina,
     porPagina: PROD_POR_PAGINA,
   };
