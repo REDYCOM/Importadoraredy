@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, FileSpreadsheet, Loader2, Plus, Trash2, Users } from "lucide-react";
+import { ArchiveRestore, ArrowRight, FileSpreadsheet, Loader2, Plus, Trash2, Users } from "lucide-react";
 import { crearCurso, eliminarCurso } from "../actions";
 import type { CursoResumen } from "@/lib/kits";
 
@@ -33,6 +33,12 @@ export default function CursosPanel({
             className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-ink-soft ring-1 ring-line hover:bg-surface-2"
           >
             <FileSpreadsheet className="h-4 w-4" /> Importar lista del colegio
+          </Link>
+          <Link
+            href={`/admin/colegios/${colegioId}/cierre`}
+            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-muted ring-1 ring-line hover:bg-surface-2"
+          >
+            <ArchiveRestore className="h-4 w-4" /> Cerrar gestión
           </Link>
         </div>
         <form action={action} className="grid gap-3 sm:grid-cols-[1fr_auto_1.4fr_auto]">

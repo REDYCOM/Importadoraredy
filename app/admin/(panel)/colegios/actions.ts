@@ -170,3 +170,140 @@ export async function importarEstudiantes(
   revalidatePath("/admin/colegios");
   return { ...base, insertados: nuevas.length, cursosCreados };
 }
+
+/* ── Cierre de gestión ─────────────────────────────────────────────────────
+   Cada año entra una promoción nueva. Esto borra los estudiantes del colegio
+   con sus cobros y entregas, y CONSERVA el colegio, sus cursos y los kits,
+   para que el año siguiente solo haya que importar la lista nueva.
+   Las ventas y el inventario no se tocan: el historial de dinero se mantiene. */
+
+export interface ResumenCierre {
+  colegio: string;
+  cursos: number;
+  estudiantes: number;
+  conCobro: number;
+  entregados: number;
+  pagos: number;
+  totalCobrado: number;
+  saldoPendiente: number;
+  sinEntregar: number;
+}
+
+export async function resumenCierre(colegioId: string): Promise<ResumenCierre | null> {
+  await requireAdmin();
+  const supabase = await createClient();
+
+  const { data: col } = await supabase.from("colegios").select("nombre").eq("id", colegioId).maybeSingle();
+  if (!col) return null;
+
+  const { data: filas } = await supabase
+    .from("kits_estado_estudiante")
+    .select("estudiante_kit_id,entregado,total,pagado,saldo,estado")
+    .eq("colegio_id", colegioId);
+  const lista = (filas ?? []) as unknown as {
+    estudiante_kit_id: string | null;
+    entregado: boolean;
+    pagado: number;
+    saldo: number;
+    estado: string;
+  }[];
+
+  const conCobro = lista.filter((f) => f.estudiante_kit_id);
+  const { count: cursos } = await supabase
+    .from("cursos")
+    .select("id", { count: "exact", head: true })
+    .eq("colegio_id", colegioId);
+
+  const ekIds = conCobro.map((f) => f.estudiante_kit_id!) as string[];
+  const { count: pagos } = ekIds.length
+    ? await supabase.from("pagos_kit").select("id", { count: "exact", head: true }).in("estudiante_kit_id", ekIds)
+    : { count: 0 };
+
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  return {
+    colegio: col.nombre as string,
+    cursos: cursos ?? 0,
+    estudiantes: lista.length,
+    conCobro: conCobro.length,
+    entregados: lista.filter((f) => f.entregado).length,
+    pagos: pagos ?? 0,
+    totalCobrado: r2(conCobro.reduce((s, f) => s + Number(f.pagado), 0)),
+    saldoPendiente: r2(conCobro.filter((f) => Number(f.saldo) > 0).reduce((s, f) => s + Number(f.saldo), 0)),
+    sinEntregar: conCobro.filter((f) => !f.entregado).length,
+  };
+}
+
+/** El archivo que hay que guardar antes de borrar: todo lo del colegio. */
+export async function exportarGestion(colegioId: string): Promise<{ ok: boolean; error?: string; data?: unknown }> {
+  await requireAdmin();
+  const supabase = await createClient();
+
+  const { data: colegio } = await supabase.from("colegios").select("*").eq("id", colegioId).maybeSingle();
+  if (!colegio) return { ok: false, error: "No encontré el colegio." };
+
+  const { data: cursos } = await supabase.from("cursos").select("*").eq("colegio_id", colegioId);
+  const cursoIds = (cursos ?? []).map((c) => c.id as string);
+
+  const { data: estudiantes } = cursoIds.length
+    ? await supabase.from("estudiantes").select("*").in("curso_id", cursoIds)
+    : { data: [] };
+  const estIds = (estudiantes ?? []).map((e) => e.id as string);
+
+  const { data: eks } = estIds.length
+    ? await supabase.from("estudiante_kits").select("*").in("estudiante_id", estIds)
+    : { data: [] };
+  const ekIds = (eks ?? []).map((e) => e.id as string);
+
+  const { data: items } = ekIds.length
+    ? await supabase.from("estudiante_kit_items").select("*").in("estudiante_kit_id", ekIds)
+    : { data: [] };
+  const { data: pagos } = ekIds.length
+    ? await supabase.from("pagos_kit").select("*").in("estudiante_kit_id", ekIds)
+    : { data: [] };
+
+  return {
+    ok: true,
+    data: {
+      generado: new Date().toISOString(),
+      proyecto: "ImportadoraREDY",
+      tipo: "cierre de gestión",
+      colegio,
+      cursos: cursos ?? [],
+      estudiantes: estudiantes ?? [],
+      estudiante_kits: eks ?? [],
+      estudiante_kit_items: items ?? [],
+      pagos_kit: pagos ?? [],
+    },
+  };
+}
+
+export async function cerrarGestion(
+  colegioId: string,
+  nombreEscrito: string,
+): Promise<{ ok: boolean; error?: string; borrados?: number }> {
+  await requireAdmin();
+  const supabase = await createClient();
+
+  const { data: col } = await supabase.from("colegios").select("nombre").eq("id", colegioId).maybeSingle();
+  if (!col) return { ok: false, error: "No encontré el colegio." };
+  // Escribir el nombre es la última barrera: evita cerrar el colegio equivocado.
+  if (nombreEscrito.trim().toLowerCase() !== (col.nombre as string).trim().toLowerCase()) {
+    return { ok: false, error: "El nombre no coincide. Escríbelo tal cual para confirmar." };
+  }
+
+  const { data: cursos } = await supabase.from("cursos").select("id").eq("colegio_id", colegioId);
+  const cursoIds = (cursos ?? []).map((c) => c.id as string);
+  if (cursoIds.length === 0) return { ok: false, error: "Este colegio no tiene cursos." };
+
+  const { count } = await supabase
+    .from("estudiantes")
+    .select("id", { count: "exact", head: true })
+    .in("curso_id", cursoIds);
+
+  // Los cobros, materiales y pagos se van en cascada con el estudiante.
+  const { error } = await supabase.from("estudiantes").delete().in("curso_id", cursoIds);
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath("/admin/colegios");
+  return { ok: true, borrados: count ?? 0 };
+}
