@@ -29,7 +29,6 @@ export default function ArmadoCliente({ colegios }: Props) {
   }
 
   useEffect(recargar, [colegioId, cursoId, soloPagados, incluirArmados]);
-  useEffect(() => setCursoId(""), [colegioId]);
 
   const kits = datos?.kits ?? [];
   const todos = kits.length > 0 && sel.length === kits.length;
@@ -50,7 +49,9 @@ export default function ArmadoCliente({ colegios }: Props) {
         <div className="flex flex-wrap items-center gap-3">
           <select
             value={colegioId}
-            onChange={(e) => setColegioId(e.target.value)}
+            // El curso se limpia en el mismo evento: si se hiciera en un efecto
+            // aparte, la primera consulta mezclaría el colegio nuevo con el curso viejo.
+            onChange={(e) => { setColegioId(e.target.value); setCursoId(""); }}
             className="rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink outline-none focus-visible:border-cyan-500"
           >
             <option value="">Todos los colegios</option>

@@ -80,28 +80,15 @@ export async function aplicarSugeridos(ids: string[]): Promise<{ ok: boolean; er
   if (ids.length === 0) return { ok: false, error: "No hay productos seleccionados." };
 
   const supabase = await createClient();
-  const config = await getConfiguracion();
-  const { data } = await supabase
-    .from("productos")
-    .select("id,precio_costo,margen")
-    .in("id", ids);
-
-  let aplicados = 0;
-  for (const p of data ?? []) {
-    const costo = Number(p.precio_costo) || 0;
-    if (costo <= 0) continue;
-    const sug = preciosDe(costo, (p.margen as LetraMargen) ?? "B", config);
-    const { error } = await supabase
-      .from("productos")
-      .update({ precio_venta: sug.unidad, precio_mayor: sug.mayor })
-      .eq("id", p.id);
-    if (error) return { ok: false, error: error.message };
-    aplicados++;
-  }
+  // Una sola sentencia en la base: con el catálogo completo, un UPDATE por
+  // producto no entra en el tiempo de una función serverless y dejaba los
+  // precios aplicados a medias.
+  const { data: aplicados, error } = await supabase.rpc("aplicar_precios_sugeridos", { p_ids: ids });
+  if (error) return { ok: false, error: error.message };
 
   revalidatePath("/admin/precios");
   revalidatePath("/catalogo");
-  return { ok: true, aplicados };
+  return { ok: true, aplicados: Number(aplicados) || 0 };
 }
 
 /** Cambia la letra de rotación de un producto (sin tocar su precio). */

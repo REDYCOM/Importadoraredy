@@ -49,6 +49,9 @@ export interface Rendicion {
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
+/** Bolivia no tiene horario de verano, así que el desfase es fijo. */
+const ZONA = "-04:00";
+
 /** Lo cobrado en el periodo, con el desglose por método y por persona. */
 export async function resumenCobros(
   desde: string,
@@ -58,14 +61,18 @@ export async function resumenCobros(
   await requireAdmin();
   const supabase = await createClient();
 
-  // `hasta` es un día completo: se compara contra el inicio del día siguiente.
-  const finDelDia = new Date(`${hasta}T00:00:00`);
+  // Ambos extremos anclados a la hora de Bolivia (UTC-4, sin horario de verano).
+  // Antes el inferior iba sin zona —Postgres lo leía en UTC— y el superior sí la
+  // llevaba: el periodo arrancaba 4 horas antes y un cobro de la noche anterior
+  // caía en dos rendiciones a la vez.
+  const inicio = new Date(`${desde}T00:00:00${ZONA}`);
+  const finDelDia = new Date(`${hasta}T00:00:00${ZONA}`);
   finDelDia.setDate(finDelDia.getDate() + 1);
 
   let q = supabase
     .from("cobros_personal")
     .select("*")
-    .gte("fecha", `${desde}T00:00:00`)
+    .gte("fecha", inicio.toISOString())
     .lt("fecha", finDelDia.toISOString())
     .order("fecha", { ascending: false });
   if (usuarioId) q = q.eq("usuario_id", usuarioId);

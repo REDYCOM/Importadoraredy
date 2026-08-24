@@ -97,6 +97,9 @@ export async function paraArmar(f: FiltrosArmado): Promise<DatosArmado> {
     };
     a.cantidad += cantidad;
     a.kits += 1;
+    // La primera fila puede haber perdido su producto (on delete set null);
+    // se completa con la de cualquier otra que sí lo tenga.
+    if (!a.ubicacion && it.productos?.ubicacion) a.ubicacion = it.productos.ubicacion;
     agregado.set(it.nombre, a);
   }
 

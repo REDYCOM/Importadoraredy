@@ -31,6 +31,14 @@ export default function Resumen({ colegio, onAbrir }: Props) {
   const [datos, setDatos] = useState<DatosResumen | null>(null);
   const [pending, start] = useTransition();
 
+  // Cambiar un filtro vuelve a la primera página en el mismo evento. Si se
+  // hiciera en un efecto aparte, la primera consulta pediría una página que ya
+  // no existe en el nuevo resultado y la tabla parpadearía vacía.
+  function filtrar(aplicar: () => void) {
+    aplicar();
+    setPagina(1);
+  }
+
   // Un respiro antes de consultar: el buscador no dispara una consulta por tecla.
   useEffect(() => {
     const t = setTimeout(() => {
@@ -41,8 +49,6 @@ export default function Resumen({ colegio, onAbrir }: Props) {
     return () => clearTimeout(t);
   }, [colegio.id, cursoId, estado, buscar, pagina]);
 
-  // Cambiar de filtro siempre vuelve a la primera página.
-  useEffect(() => setPagina(1), [cursoId, estado, buscar]);
 
   const paginas = datos ? Math.max(1, Math.ceil(datos.totalFilas / POR_PAGINA)) : 1;
 
@@ -60,19 +66,19 @@ export default function Resumen({ colegio, onAbrir }: Props) {
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
               value={buscar}
-              onChange={(e) => setBuscar(e.target.value)}
+              onChange={(e) => filtrar(() => setBuscar(e.target.value))}
               placeholder="Buscar estudiante…"
               className="w-full rounded-lg border border-line bg-white py-2 pl-9 pr-8 text-sm outline-none focus-visible:border-cyan-500"
             />
             {buscar && (
-              <button onClick={() => setBuscar("")} aria-label="Limpiar" className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted hover:bg-surface-2">
+              <button onClick={() => filtrar(() => setBuscar(""))} aria-label="Limpiar" className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted hover:bg-surface-2">
                 <X className="h-4 w-4" />
               </button>
             )}
           </div>
           <select
             value={cursoId}
-            onChange={(e) => setCursoId(e.target.value)}
+            onChange={(e) => filtrar(() => setCursoId(e.target.value))}
             className="rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink outline-none focus-visible:border-cyan-500"
           >
             <option value="">Todos los cursos</option>
@@ -82,7 +88,7 @@ export default function Resumen({ colegio, onAbrir }: Props) {
           </select>
           <select
             value={estado}
-            onChange={(e) => setEstado(e.target.value as EstadoKit | "")}
+            onChange={(e) => filtrar(() => setEstado(e.target.value as EstadoKit | ""))}
             className="rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink outline-none focus-visible:border-cyan-500"
           >
             <option value="">Todos los estados</option>
