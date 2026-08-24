@@ -17,7 +17,8 @@ export async function aplicarPrecios(datos: {
   costo_usd: number | null;
   precio_venta: number;
   precio_mayor: number;
-  precio_escolar: number;
+  /** null = no tocar el precio escolar del producto. */
+  precio_escolar: number | null;
 }): Promise<EstadoAplicar> {
   const supabase = await createClient();
   const sku = datos.sku.trim();
@@ -37,7 +38,8 @@ export async function aplicarPrecios(datos: {
       costo_usd: datos.costo_usd,
       precio_venta: r2(datos.precio_venta),
       precio_mayor: r2(datos.precio_mayor),
-      precio_escolar: r2(datos.precio_escolar),
+      // Si no se indicó, se deja el que ya tenía: el escolar no sale de la fórmula.
+      ...(datos.precio_escolar != null ? { precio_escolar: r2(datos.precio_escolar) } : {}),
     })
     .eq("id", prod.id);
   if (error) return { ok: false, error: error.message };

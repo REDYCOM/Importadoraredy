@@ -12,8 +12,8 @@ export default async function CalculadoraPage() {
     <div>
       <h1 className="text-2xl font-semibold tracking-tight text-ink">Calculadora de precios</h1>
       <p className="mt-1 max-w-2xl text-sm text-muted">
-        Calcula el costo real de importación (USD × tipo de cambio + gastos) y los precios de venta
-        sugeridos. Luego aplícalos a un producto con un clic — sin archivos.
+        Calcula el costo real de importación (USD × tipo de cambio + gastos) y los precios que le
+        corresponden según la rotación del producto. Luego aplícalos a un código con un clic.
       </p>
       {!config.tipo_cambio && (
         <p className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-stock-low/10 px-3 py-2 text-sm text-stock-low">
@@ -25,7 +25,7 @@ export default async function CalculadoraPage() {
         </p>
       )}
       <div className="mt-6">
-        <Calculadora tipoCambioInicial={config.tipo_cambio} />
+        <Calculadora tipoCambioInicial={config.tipo_cambio} margenes={config} />
       </div>
     </div>
   );

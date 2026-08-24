@@ -4,13 +4,20 @@ import { useState, useTransition } from "react";
 import { Check, Loader2 } from "lucide-react";
 import { bs } from "@/lib/format";
 import { aplicarPrecios, type EstadoAplicar } from "./actions";
+import { LETRAS, margenesDe, preciosDe, type LetraMargen, type TablaMargenes } from "@/lib/margenes";
 
 function n(v: string): number {
   const x = Number(v.replace(",", "."));
   return Number.isFinite(x) ? x : 0;
 }
 
-export default function Calculadora({ tipoCambioInicial }: { tipoCambioInicial: number }) {
+export default function Calculadora({
+  tipoCambioInicial,
+  margenes,
+}: {
+  tipoCambioInicial: number;
+  margenes: TablaMargenes;
+}) {
   // Costos de importación
   const [costoUsd, setCostoUsd] = useState("");
   const [tc, setTc] = useState(tipoCambioInicial ? String(tipoCambioInicial) : "");
@@ -18,10 +25,10 @@ export default function Calculadora({ tipoCambioInicial }: { tipoCambioInicial: 
   const [flete, setFlete] = useState("0");
   const [impuestoPct, setImpuestoPct] = useState("0");
   const [otros, setOtros] = useState("0");
-  // Recargos (%)
-  const [rMenor, setRMenor] = useState("80");
-  const [rMayor, setRMayor] = useState("40");
-  const [rEscolar, setREscolar] = useState("25");
+  // La rotacion define los margenes; el escolar se pone a mano porque no sigue
+  // la formula (ahi se cobra tambien el armado del kit).
+  const [letra, setLetra] = useState<LetraMargen>("B");
+  const [pEscolarTexto, setPEscolarTexto] = useState("");
   // Aplicar
   const [sku, setSku] = useState("");
   const [estado, setEstado] = useState<EstadoAplicar | null>(null);
@@ -34,10 +41,12 @@ export default function Calculadora({ tipoCambioInicial }: { tipoCambioInicial: 
   const costoTotal = cif + impuestos + n(otros);
   const costoUnit = costoTotal / cant;
 
-  const precio = (recargo: string) => costoUnit * (1 + n(recargo) / 100);
-  const pMenor = precio(rMenor);
-  const pMayor = precio(rMayor);
-  const pEscolar = precio(rEscolar);
+  // Margen SOBRE EL PRECIO de venta: precio = costo / (1 - margen).
+  const sugeridos = preciosDe(costoUnit, letra, margenes);
+  const objetivo = margenesDe(letra, margenes);
+  const pMenor = sugeridos.unidad;
+  const pMayor = sugeridos.mayor;
+  const pEscolar = n(pEscolarTexto);
 
   function aplicar() {
     setEstado(null);
@@ -48,7 +57,7 @@ export default function Calculadora({ tipoCambioInicial }: { tipoCambioInicial: 
         costo_usd: n(costoUsd) || null,
         precio_venta: pMenor,
         precio_mayor: pMayor,
-        precio_escolar: pEscolar,
+        precio_escolar: pEscolar > 0 ? pEscolar : null,
       });
       setEstado(r);
       if (r.ok) setSku("");
@@ -70,11 +79,45 @@ export default function Calculadora({ tipoCambioInicial }: { tipoCambioInicial: 
           </div>
         </Seccion>
 
-        <Seccion titulo="Recargo de venta (% sobre el costo)">
-          <div className="grid gap-4 sm:grid-cols-3">
-            <NumInput label="Menor / público" value={rMenor} onChange={setRMenor} step="1" />
-            <NumInput label="Por mayor" value={rMayor} onChange={setRMayor} step="1" />
-            <NumInput label="Escolar" value={rEscolar} onChange={setREscolar} step="1" />
+        <Seccion titulo="Rotación del producto">
+          <div className="grid gap-2 sm:grid-cols-3">
+            {LETRAS.map((l) => {
+              const m = margenesDe(l, margenes);
+              const activo = letra === l;
+              return (
+                <button
+                  key={l}
+                  type="button"
+                  onClick={() => setLetra(l)}
+                  className={`rounded-lg p-3 text-left ring-1 transition-colors ${
+                    activo ? "bg-brand-800/5 ring-brand-700" : "bg-white ring-line hover:bg-surface-2"
+                  }`}
+                >
+                  <span className={`text-sm font-bold ${activo ? "text-brand-800" : "text-ink"}`}>
+                    Rotación {l}
+                  </span>
+                  <span className="mt-0.5 block text-xs text-muted">
+                    {Math.round(m.unidad * 100)}% unidad · {Math.round(m.mayor * 100)}% mayor
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-2 text-xs text-muted">
+            Los porcentajes son márgenes sobre el precio de venta y se editan en Configuración. El
+            precio sale de <span className="font-mono">costo ÷ (1 − margen)</span>.
+          </p>
+          <div className="mt-4 max-w-xs">
+            <NumInput
+              label="Precio escolar / kit (opcional)"
+              value={pEscolarTexto}
+              onChange={setPEscolarTexto}
+              step="0.01"
+            />
+            <p className="mt-1 text-xs text-muted">
+              Este no sale de la fórmula: en el kit se cobra además el armado, así que lo defines tú.
+              Déjalo vacío para no tocarlo.
+            </p>
           </div>
         </Seccion>
 
@@ -120,9 +163,9 @@ export default function Calculadora({ tipoCambioInicial }: { tipoCambioInicial: 
           <p className="mt-1 text-xs text-white/60">Costo landed por unidad (con gastos incluidos).</p>
 
           <div className="mt-5 space-y-2 border-t border-white/15 pt-4">
-            <Precio etiqueta="Menor / público" valor={pMenor} recargo={rMenor} costo={costoUnit} destacado />
-            <Precio etiqueta="Por mayor" valor={pMayor} recargo={rMayor} costo={costoUnit} />
-            <Precio etiqueta="Escolar" valor={pEscolar} recargo={rEscolar} costo={costoUnit} />
+            <Precio etiqueta="Público / por unidad" valor={pMenor} margen={objetivo.unidad} costo={costoUnit} destacado />
+            <Precio etiqueta="Por mayor" valor={pMayor} margen={objetivo.mayor} costo={costoUnit} />
+            {pEscolar > 0 && <Precio etiqueta="Escolar (a mano)" valor={pEscolar} costo={costoUnit} />}
           </div>
         </div>
         {(!n(tc) || !n(costoUsd)) && (
@@ -138,23 +181,24 @@ export default function Calculadora({ tipoCambioInicial }: { tipoCambioInicial: 
 function Precio({
   etiqueta,
   valor,
-  recargo,
+  margen,
   costo,
   destacado,
 }: {
   etiqueta: string;
   valor: number;
-  recargo: string;
+  /** Margen objetivo de la letra; si no viene, se calcula el real. */
+  margen?: number;
   costo: number;
   destacado?: boolean;
 }) {
-  const margen = valor > 0 ? Math.round(((valor - costo) / valor) * 100) : 0;
+  const real = valor > 0 ? (valor - costo) / valor : 0;
   return (
     <div className="flex items-center justify-between">
       <div>
         <div className={destacado ? "text-sm font-semibold" : "text-sm text-white/80"}>{etiqueta}</div>
         <div className="text-xs text-white/50">
-          +{recargo || 0}% · margen {margen}%
+          margen {Math.round((margen ?? real) * 100)}% · ganas {bs(valor - costo)}
         </div>
       </div>
       <div className="tabular text-lg font-bold">{bs(valor)}</div>
