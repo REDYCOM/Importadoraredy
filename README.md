@@ -4,20 +4,25 @@ Catálogo público con pedidos por WhatsApp + panel de administración con inven
 Stack: **Next.js (App Router) · TypeScript · Supabase (Postgres/Auth/Storage) · Tailwind · Vercel**.
 Moneda: bolivianos (`Bs`). Diseño mobile-first.
 
-> **Estado: Etapa 1 (base de datos) lista para revisión.** La interfaz (Next.js) se
-> construye en las etapas siguientes. Ver *Orden de trabajo* abajo.
+> **Estado: en producción** en <https://importadoraredy.vercel.app> (Vercel, despliegue
+> automático desde `main`). Las seis etapas del plan original están terminadas y se
+> agregaron punto de venta, kits escolares y panel del profesor. Ver *Qué hay hoy* abajo.
 
-## Estructura actual
+## Estructura
 
 ```
-supabase/
-  config.toml
-  migrations/
-    20260809120001_esquema.sql              # tablas, tipos, índices, triggers
-    20260809120002_stock_busqueda_vistas.sql# stock derivado, búsqueda, vistas públicas
-    20260809120003_rls.sql                  # Row Level Security + grants
-  seed.sql                                  # 20 productos de prueba
-.env.example
+app/
+  (public)/            # tienda: inicio, catálogo, categoría, producto, carrito
+  admin/               # panel del administrador (login en /admin/login)
+  pos/                 # punto de venta del vendedor: vender, caja, devoluciones, kits
+  profesor/            # panel del profesor: cobro de kits escolares y resumen
+  api/mantener-activo/ # consulta diaria para que Supabase no pause el proyecto
+  opengraph-image.tsx  # imagen al compartir el enlace (sale de public/logo.png)
+  robots.ts, sitemap.ts
+components/, lib/      # UI compartida y acceso a datos (lib/queries.ts, lib/supabase/)
+proxy.ts               # protege /admin (antes middleware.ts; renombrado en Next 16)
+supabase/migrations/   # esquema completo, en orden; seed.sql con productos de prueba
+vercel.json            # cron diario de /api/mantener-activo
 ```
 
 ## Decisiones de diseño (Etapa 1)
@@ -57,11 +62,12 @@ sin espacios/guiones/símbolos), así `LM358`, `lm358n`, `LM 358` y `lm-358` con
 - Un usuario solo lee su propio registro en `perfiles`.
 - Sin registro abierto: las cuentas las crea el administrador.
 
-### Preparado para el futuro (sin interfaz aún)
-`clientes`, `ventas`, `venta_items` (con `costo_unitario_al_momento`), `pagos`,
-`kits`, `kit_items`. El rol `vendedor` existe en el enum pero no se construye su panel.
+### Roles
+`admin` (entra a `/admin`), `vendedor` (entra a `/pos`) y `profesor` (entra a
+`/profesor`). Ver `lib/roles.ts`. Las cuentas de vendedor y profesor se crean desde
+el panel (*Vendedores*), con la clave `SUPABASE_SERVICE_ROLE_KEY`.
 
-## Cómo aplicar la Etapa 1
+## Cómo aplicar la base de datos
 
 Necesitas el [Supabase CLI](https://supabase.com/docs/guides/cli) (aún no instalado en
 esta máquina). Opción recomendada con proyecto en la nube:
@@ -97,11 +103,32 @@ npm run build      # build de producción (genera fichas de producto estáticas)
 Requiere `.env.local` con las claves de Supabase (ver `.env.example`). La app usa la
 clave `anon` para todas las lecturas públicas; nunca expone `precio_costo`.
 
-## Orden de trabajo
+### Supabase en plan gratis
+Supabase pausa el proyecto tras 7 días sin actividad. Para evitarlo, Vercel llama
+cada día a `/api/mantener-activo` (ver `vercel.json`). Si se define `CRON_SECRET`
+en Vercel, esa ruta solo acepta la llamada de Vercel. Al agregar una migración
+nueva, aplícala en Supabase (`supabase db push` o pegándola en el SQL Editor)
+**antes** de subir el código que la usa.
 
-1. **✅ Esquema completo, RLS, vistas públicas, cálculo de stock, 20 productos.**
-2. **✅ Catálogo público: buscador, filtros dinámicos, grilla y ficha de producto.** ← *aquí*
-3. Carrito y flujo de WhatsApp.
-4. Panel de administrador: login y gestión de productos.
-5. Inventario: movimientos, entradas, ajustes y alertas de stock.
-6. Carga masiva por CSV y subida de imágenes (WebP ≤ 1200px en el navegador).
+## Qué hay hoy
+
+**Tienda pública:** buscador por número de parte, filtros por especificación,
+categorías, ficha de producto con precios por volumen, carrito y pedido por WhatsApp,
+banners de promociones, SEO (robots, sitemap, imagen para compartir).
+
+**Panel del administrador:** productos (alta, baja, imágenes, carga masiva por CSV),
+categorías, inventario con movimientos y ubicación, importaciones con calculadora de
+costos, precios con margen por rotación (A/B/C), kits, promociones, ventas, cobros,
+reportes, vendedores y profesores, colegios (cursos, estudiantes por planilla, cierre
+de gestión, armado de kits) y configuración (QR de pago, tipo de cambio, respaldo).
+
+**Punto de venta (`/pos`):** venta, caja, devoluciones y cobro de kits.
+
+**Panel del profesor (`/profesor`):** cobro de kits escolares, venta suelta y resumen.
+
+## Pendiente
+
+- Cargar el catálogo completo y las fotos de los productos.
+- Enlaces de Facebook y TikTok (`NEXT_PUBLIC_FACEBOOK_URL`, `NEXT_PUBLIC_TIKTOK_URL`).
+- Dominio propio (se conecta en Vercel → Settings → Domains y se actualiza
+  `NEXT_PUBLIC_SITE_URL`).
